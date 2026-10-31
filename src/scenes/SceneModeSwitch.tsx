@@ -1,0 +1,2 @@
+type Props = { mode3D: boolean; onChange: (enabled: boolean) => void }
+export default function SceneModeSwitch({ mode3D, onChange }: Props) { return <div className="scene-mode-switch" role="group" aria-label="Modo do visualizer"><button className={!mode3D ? 'selected' : ''} type="button" onClick={() => onChange(false)}>2D</button><button className={mode3D ? 'selected' : ''} type="button" onClick={() => onChange(true)}>3D</button></div> }
