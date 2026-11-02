@@ -16,37 +16,53 @@ const pointsPerRing = 180
 const baseRadius = 1.5
 const radiusStep = 1.1
 
+export type RingPalette = 'cosmic' | 'cyber' | 'emerald' | 'solar'
+
+const ringPalettes: Record<RingPalette, { inside: string; outside: string; core: string }> = {
+  cosmic: { inside: '#ec4899', outside: '#3b82f6', core: '#a855f7' },
+  cyber: { inside: '#facc15', outside: '#06b6d4', core: '#ef4444' },
+  emerald: { inside: '#34d399', outside: '#0284c7', core: '#10b981' },
+  solar: { inside: '#f97316', outside: '#b91c1c', core: '#fde047' },
+}
+
 type Props = {
   analyser: AnalyserNode
-  color: string
   secondaryColor: string
-  sensitivity: number
   particles: boolean
   bloom: boolean
   cameraMovement: boolean
   rainbow?: boolean
-  movementSpeed?: number
-  scale?: number
+  palette: RingPalette
+  sensitivity: number
+  heightScale: number
+  particleSize: number
+  crispness: number
+  rotationSpeed: number
+  visible: boolean
 }
 
 export function NeonEqualizerRings({
   analyser,
-  color,
   secondaryColor,
-  sensitivity,
   particles,
   bloom,
   cameraMovement,
   rainbow = false,
-  movementSpeed = 1,
-  scale = 1,
+  palette,
+  sensitivity,
+  heightScale,
+  particleSize,
+  crispness,
+  rotationSpeed,
+  visible,
 }: Props) {
   const points = useRef<THREE.Points>(null)
   const dust = useRef<THREE.Points>(null)
   const data = useMemo(() => new Uint8Array(analyser.frequencyBinCount), [analyser])
-  const primary = useMemo(() => new THREE.Color(color), [color])
-  const secondary = useMemo(() => new THREE.Color(secondaryColor), [secondaryColor])
-  const core = useMemo(() => primary.clone().lerp(secondary, 0.5), [primary, secondary])
+  const paletteColors = ringPalettes[palette]
+  const primary = useMemo(() => new THREE.Color(paletteColors.inside), [paletteColors])
+  const secondary = useMemo(() => new THREE.Color(paletteColors.outside), [paletteColors])
+  const core = useMemo(() => new THREE.Color(paletteColors.core), [paletteColors])
 
   const { positions, baseColors, ringAngles, ringRadii } = useMemo(() => {
     const total = ringCount * pointsPerRing
@@ -99,13 +115,24 @@ export function NeonEqualizerRings({
     canvas.height = 32
     const context = canvas.getContext('2d')
     if (!context) throw new Error('Não foi possível criar a textura dos anéis equalizadores')
-    context.fillStyle = '#ffffff'
-    context.fillRect(0, 0, 32, 32)
+    if (crispness > 0.5) {
+      const inset = (1 - crispness) * 6
+      context.fillStyle = '#ffffff'
+      context.fillRect(inset, inset, 32 - inset * 2, 32 - inset * 2)
+    } else {
+      const gradient = context.createRadialGradient(16, 16, 0, 16, 16, 16)
+      gradient.addColorStop(0, 'rgba(255, 255, 255, 1)')
+      gradient.addColorStop(0.5, 'rgba(255, 255, 255, 0.5)')
+      gradient.addColorStop(1, 'rgba(255, 255, 255, 0)')
+      context.fillStyle = gradient
+      context.fillRect(0, 0, 32, 32)
+    }
     const particleTexture = new THREE.CanvasTexture(canvas)
-    particleTexture.magFilter = THREE.NearestFilter
-    particleTexture.minFilter = THREE.NearestFilter
+    const filter = crispness > 0.5 ? THREE.NearestFilter : THREE.LinearFilter
+    particleTexture.magFilter = filter
+    particleTexture.minFilter = filter
     return particleTexture
-  }, [])
+  }, [crispness])
 
   useEffect(() => () => texture.dispose(), [texture])
 
@@ -119,8 +146,8 @@ export function NeonEqualizerRings({
     const positionArray = positionAttribute.array as Float32Array
     const colorArray = colorAttribute.array as Float32Array
     const baseColorArray = baseColors
-    const time = state.clock.elapsedTime * movementSpeed
-    const audioSensitivity = sensitivity / 65 * 1.5
+    const time = state.clock.elapsedTime * rotationSpeed
+    const audioSensitivity = sensitivity
 
     for (let ring = 0; ring < ringCount; ring += 1) {
       const direction = ring % 2 === 0 ? 1 : -1
@@ -136,7 +163,7 @@ export function NeonEqualizerRings({
         const angle = ringAngles[index]
         const currentAngle = angle + rotation
         const wave = Math.sin(angle * 4 + time * 2) * 0.15
-        const height = frequency * 1.2 + wave * (frequency + 0.1)
+        const height = frequency * heightScale + wave * (frequency + 0.1)
         const radius = ringRadii[index] + frequency * 0.3
         const glow = 1 + frequency * 1.5
 
@@ -166,14 +193,14 @@ export function NeonEqualizerRings({
   })
 
   return (
-    <group scale={scale}>
-      <points ref={points}>
+    <group>
+      <points ref={points} visible={visible}>
         <bufferGeometry>
           <bufferAttribute attach="attributes-position" args={[positions, 3]} />
           <bufferAttribute attach="attributes-color" args={[displayColors, 3]} />
         </bufferGeometry>
         <pointsMaterial
-          size={0.06}
+          size={particleSize}
           sizeAttenuation
           depthWrite={false}
           blending={THREE.AdditiveBlending}

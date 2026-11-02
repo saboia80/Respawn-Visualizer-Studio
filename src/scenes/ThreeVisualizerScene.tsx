@@ -1,8 +1,293 @@
 import { Canvas } from '@react-three/fiber'
+import { OrbitControls } from '@react-three/drei'
 import { NeonEqualizerRings } from './ThreeSceneParts'
-import ParticleDance3D, { ParticleFormation } from './ParticleDance3D'
-import NeonTerrain from './NeonTerrain'
+import type { RingPalette } from './ThreeSceneParts'
+import ParticleDance3D, { ParticleFormation, SpherePalette, VortexPalette, WavePalette } from './ParticleDance3D'
+import NeonTerrain, { type TerrainPalette } from './NeonTerrain'
+import SaturnRings3D, { type SaturnPalette } from './SaturnRings3D'
 import type { Scene3DMode } from './scene3DTypes'
 
-type Props = { active: boolean; mode: Scene3DMode; formation: ParticleFormation; analyser: AnalyserNode; color: string; secondaryColor: string; sensitivity: number; particles: boolean; bloom: boolean; cameraMovement: boolean; rainbow?: boolean; particleCount?: number; movementSpeed?: number; depth?: number; ringSpeed?: number; ringScale?: number; terrainSpeed?: number; terrainAmplitude?: number }
-export default function ThreeVisualizerScene({ active, mode, formation, analyser, color, secondaryColor, sensitivity, particles, bloom, cameraMovement, rainbow = false, particleCount, movementSpeed, depth, ringSpeed, ringScale, terrainSpeed = 1, terrainAmplitude = 1 }: Props) { if (!active) return null; const galaxyCamera = mode === 'particles' && formation === 'galaxy'; const sphereCamera = mode === 'particles' && formation === 'sphere'; const waveCamera = mode === 'particles' && formation === 'wave'; const vortexCamera = mode === 'particles' && formation === 'vortex'; const terrainCamera = mode === 'terrain'; const ringsCamera = mode === 'rings'; const cameraDistance = 7 * (ringScale ?? 1) / Math.tan(Math.PI / 6) * 1.25; const cameraPosition: [number, number, number] = terrainCamera ? [0, 5.2, 7.5] : ringsCamera ? [0, 0, cameraDistance] : galaxyCamera ? [0, 0, 24] : sphereCamera ? [0, 0, 9.5] : waveCamera ? [0, 11, 18] : vortexCamera ? [0, 7, 18] : [0, 0, 4.5]; const fieldOfView = ringsCamera ? 60 : terrainCamera ? 52 : galaxyCamera || sphereCamera || vortexCamera ? 60 : waveCamera ? 60 : 45; return <Canvas camera={{ position: cameraPosition, fov: fieldOfView }} dpr={[1, 1.35]} gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}>{mode === 'rings' ? <NeonEqualizerRings key="neon-rings" analyser={analyser} color={color} secondaryColor={secondaryColor} sensitivity={sensitivity} particles={particles} bloom={bloom} cameraMovement={cameraMovement} rainbow={rainbow} movementSpeed={ringSpeed} scale={ringScale} /> : mode === 'particles' ? <ParticleDance3D key="particle-dance" analyser={analyser} primaryColor={color} secondaryColor={secondaryColor} sensitivity={sensitivity} formation={formation} bloom={bloom} cameraMovement={cameraMovement} rainbow={rainbow} particleCount={particleCount} movementSpeed={movementSpeed} depth={depth} /> : <NeonTerrain key="neon-terrain" analyser={analyser} color={color} secondaryColor={secondaryColor} speed={terrainSpeed} amplitude={terrainAmplitude} bloom={bloom} rainbow={rainbow} />}</Canvas> }
+type Props = {
+  active: boolean
+  mode: Scene3DMode
+  formation: ParticleFormation
+  analyser: AnalyserNode
+  color: string
+  secondaryColor: string
+  sensitivity: number
+  particles: boolean
+  bloom: boolean
+  cameraMovement: boolean
+  rainbow?: boolean
+  particleCount?: number
+  movementSpeed?: number
+  depth?: number
+  ringPalette: RingPalette
+  ringSensitivity: number
+  ringHeightScale: number
+  ringParticleSize: number
+  ringCrispness: number
+  ringRotationSpeed: number
+  ringsVisible: boolean
+  terrainPalette: TerrainPalette
+  terrainSensitivity: number
+  terrainHeight: number
+  terrainSpeed: number
+  terrainCrispness: number
+  terrainDustVisible: boolean
+  saturnPalette: SaturnPalette
+  saturnSensitivity: number
+  saturnShockwave: number
+  saturnParticleSize: number
+  saturnCrispness: number
+  saturnSpeed: number
+  saturnAsteroids: boolean
+  vortexPalette: VortexPalette
+  vortexSensitivity: number
+  vortexFunnelStrength: number
+  vortexParticleSize: number
+  vortexCrispness: number
+  vortexVisible: boolean
+  wavePalette: WavePalette
+  waveSensitivity: number
+  waveStrength: number
+  waveParticleSize: number
+  waveCrispness: number
+  waveVisible: boolean
+  galaxySensitivity: number
+  spherePalette: SpherePalette
+  sphereSensitivity: number
+  sphereWaveStrength: number
+  sphereParticleSize: number
+  sphereCrispness: number
+  sphereRingsVisible: boolean
+  audioReactive: boolean
+}
+
+export default function ThreeVisualizerScene({
+  active,
+  mode,
+  formation,
+  analyser,
+  color,
+  secondaryColor,
+  sensitivity,
+  particles,
+  bloom,
+  cameraMovement,
+  rainbow = false,
+  particleCount,
+  movementSpeed,
+  depth,
+  ringPalette,
+  ringSensitivity,
+  ringHeightScale,
+  ringParticleSize,
+  ringCrispness,
+  ringRotationSpeed,
+  ringsVisible,
+  terrainPalette,
+  terrainSensitivity,
+  terrainHeight,
+  terrainSpeed,
+  terrainCrispness,
+  terrainDustVisible,
+  saturnPalette,
+  saturnSensitivity,
+  saturnShockwave,
+  saturnParticleSize,
+  saturnCrispness,
+  saturnSpeed,
+  saturnAsteroids,
+  vortexPalette,
+  vortexSensitivity,
+  vortexFunnelStrength,
+  vortexParticleSize,
+  vortexCrispness,
+  vortexVisible,
+  wavePalette,
+  waveSensitivity,
+  waveStrength,
+  waveParticleSize,
+  waveCrispness,
+  waveVisible,
+  galaxySensitivity,
+  spherePalette,
+  sphereSensitivity,
+  sphereWaveStrength,
+  sphereParticleSize,
+  sphereCrispness,
+  sphereRingsVisible,
+  audioReactive,
+}: Props) {
+  if (!active) return null
+
+  const galaxyCamera = mode === 'particles' && formation === 'galaxy'
+  const sphereCamera = mode === 'particles' && formation === 'sphere'
+  const waveCamera = mode === 'particles' && formation === 'wave'
+  const vortexCamera = mode === 'particles' && formation === 'vortex'
+  const terrainCamera = mode === 'terrain'
+  const ringsCamera = mode === 'rings'
+  const saturnCamera = mode === 'saturn'
+  const cameraDistance = 7 / Math.tan(Math.PI / 6) * 1.25
+  const cameraPosition: [number, number, number] = terrainCamera
+    ? [0, 5.5, 22]
+    : ringsCamera
+      ? [0, 0, cameraDistance]
+      : galaxyCamera
+        ? [0, 6.78, 9.9]
+        : sphereCamera
+          ? [0, 1.89, 9.31]
+          : waveCamera
+          ? [0, 6.5, 13.5]
+            : vortexCamera
+              ? [0, 5.52, 13.55]
+              : saturnCamera
+                ? [0, 6, 18]
+                : [0, 0, 4.5]
+  const fieldOfView = ringsCamera || saturnCamera
+    ? 60
+    : terrainCamera
+      ? 52
+      : galaxyCamera || sphereCamera || vortexCamera || waveCamera
+        ? 60
+        : 45
+
+  return (
+    <Canvas
+      className={ringsCamera || saturnCamera || terrainCamera || vortexCamera || waveCamera || galaxyCamera || sphereCamera ? 'interactive-three-canvas' : undefined}
+      camera={{ position: cameraPosition, fov: fieldOfView }}
+      dpr={[1, 1.35]}
+      gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}
+    >
+      {mode === 'rings'
+        ? (
+          <>
+            <NeonEqualizerRings
+              key="neon-rings"
+              analyser={analyser}
+              secondaryColor={secondaryColor}
+              particles={particles}
+              bloom={bloom}
+              cameraMovement={cameraMovement}
+              rainbow={rainbow}
+              palette={ringPalette}
+              sensitivity={ringSensitivity}
+              heightScale={ringHeightScale}
+              particleSize={ringParticleSize}
+              crispness={ringCrispness}
+              rotationSpeed={ringRotationSpeed}
+              visible={ringsVisible}
+            />
+            <OrbitControls
+              makeDefault
+              enablePan={false}
+              enableZoom={false}
+              minPolarAngle={Math.PI / 6}
+              maxPolarAngle={Math.PI * 5 / 6}
+            />
+          </>
+        )
+        : mode === 'particles'
+          ? (
+            <>
+              <ParticleDance3D
+                key="particle-dance"
+                analyser={analyser}
+                primaryColor={color}
+                secondaryColor={secondaryColor}
+                sensitivity={sensitivity}
+                formation={formation}
+                bloom={bloom}
+                cameraMovement={cameraMovement}
+                rainbow={rainbow}
+                particleCount={particleCount}
+                movementSpeed={movementSpeed}
+                depth={depth}
+                vortexPalette={vortexPalette}
+                vortexSensitivity={vortexSensitivity}
+                vortexFunnelStrength={vortexFunnelStrength}
+                vortexParticleSize={vortexParticleSize}
+                vortexCrispness={vortexCrispness}
+                vortexVisible={vortexVisible}
+                wavePalette={wavePalette}
+                waveSensitivity={waveSensitivity}
+                waveStrength={waveStrength}
+                waveParticleSize={waveParticleSize}
+                waveCrispness={waveCrispness}
+                waveVisible={waveVisible}
+                galaxySensitivity={galaxySensitivity}
+                spherePalette={spherePalette}
+                sphereSensitivity={sphereSensitivity}
+                sphereWaveStrength={sphereWaveStrength}
+                sphereParticleSize={sphereParticleSize}
+                sphereCrispness={sphereCrispness}
+                sphereRingsVisible={sphereRingsVisible}
+                audioReactive={audioReactive}
+              />
+              {(vortexCamera || waveCamera || galaxyCamera || sphereCamera) && (
+                <OrbitControls
+                  makeDefault
+                  target={vortexCamera ? [0, -1, 0] : [0, 0, 0]}
+                  enablePan={false}
+                  enableZoom={false}
+                  minPolarAngle={Math.PI / 6}
+                  maxPolarAngle={Math.PI * 5 / 6}
+                />
+              )}
+            </>
+          )
+          : mode === 'terrain'
+            ? (
+              <>
+                <NeonTerrain
+                  key="neon-terrain"
+                  analyser={analyser}
+                  palette={terrainPalette}
+                  sensitivity={terrainSensitivity}
+                  heightScale={terrainHeight}
+                  speed={terrainSpeed}
+                  crispness={terrainCrispness}
+                  dustVisible={terrainDustVisible}
+                  bloom={bloom}
+                  rainbow={rainbow}
+                  audioReactive={audioReactive}
+                />
+                <OrbitControls
+                  makeDefault
+                  target={[0, -2, -15]}
+                  enablePan={false}
+                  enableZoom={false}
+                  minPolarAngle={Math.PI / 6}
+                  maxPolarAngle={Math.PI * 5 / 6}
+                />
+              </>
+            )
+            : (
+              <>
+                <SaturnRings3D
+                  key="saturn-rings"
+                  analyser={analyser}
+                  palette={saturnPalette}
+                  sensitivity={saturnSensitivity}
+                  shockwaveStrength={saturnShockwave}
+                  particleSize={saturnParticleSize}
+                  crispness={saturnCrispness}
+                  movementSpeed={saturnSpeed}
+                  asteroids={saturnAsteroids}
+                  bloom={bloom}
+                  rainbow={rainbow}
+                  audioReactive={audioReactive}
+                />
+                <OrbitControls
+                  makeDefault
+                  enablePan={false}
+                  enableZoom={false}
+                  minPolarAngle={Math.PI / 6}
+                  maxPolarAngle={Math.PI * 5 / 6}
+                />
+              </>
+            )}
+    </Canvas>
+  )
+}

@@ -1,6 +1,9 @@
 import type { SceneLayer, LayerType } from '../visualizerScene'
-import type { ParticleFormation } from './ParticleDance3D'
+import type { ParticleFormation, SpherePalette, VortexPalette, WavePalette } from './ParticleDance3D'
 import type { Scene3DMode } from './scene3DTypes'
+import type { SaturnPalette } from './SaturnRings3D'
+import type { RingPalette } from './ThreeSceneParts'
+import type { TerrainPalette } from './NeonTerrain'
 
 type Props = {
   mode3D: boolean
@@ -9,10 +12,45 @@ type Props = {
   count: number
   speed: number
   depth: number
-  ringSpeed: number
-  ringScale: number
+  ringPalette: RingPalette
+  ringSensitivity: number
+  ringHeightScale: number
+  ringParticleSize: number
+  ringCrispness: number
+  ringRotationSpeed: number
+  ringsVisible: boolean
+  terrainPalette: TerrainPalette
+  terrainSensitivity: number
+  terrainHeight: number
   terrainSpeed: number
-  terrainAmplitude: number
+  terrainCrispness: number
+  terrainDustVisible: boolean
+  saturnPalette: SaturnPalette
+  saturnSensitivity: number
+  saturnShockwave: number
+  saturnParticleSize: number
+  saturnCrispness: number
+  saturnSpeed: number
+  saturnAsteroids: boolean
+  vortexPalette: VortexPalette
+  vortexSensitivity: number
+  vortexFunnelStrength: number
+  vortexParticleSize: number
+  vortexCrispness: number
+  vortexVisible: boolean
+  wavePalette: WavePalette
+  waveSensitivity: number
+  waveStrength: number
+  waveParticleSize: number
+  waveCrispness: number
+  waveVisible: boolean
+  galaxySensitivity: number
+  spherePalette: SpherePalette
+  sphereSensitivity: number
+  sphereWaveStrength: number
+  sphereParticleSize: number
+  sphereCrispness: number
+  sphereRingsVisible: boolean
   layers: SceneLayer[]
   onAddElement: (type: LayerType) => void
   onRemoveElement: (id: string) => void
@@ -21,10 +59,45 @@ type Props = {
   onCount: (value: number) => void
   onSpeed: (value: number) => void
   onDepth: (value: number) => void
-  onRingSpeed: (value: number) => void
-  onRingScale: (value: number) => void
+  onRingPalette: (value: RingPalette) => void
+  onRingSensitivity: (value: number) => void
+  onRingHeightScale: (value: number) => void
+  onRingParticleSize: (value: number) => void
+  onRingCrispness: (value: number) => void
+  onRingRotationSpeed: (value: number) => void
+  onRingsVisible: (value: boolean) => void
+  onTerrainPalette: (value: TerrainPalette) => void
+  onTerrainSensitivity: (value: number) => void
+  onTerrainHeight: (value: number) => void
   onTerrainSpeed: (value: number) => void
-  onTerrainAmplitude: (value: number) => void
+  onTerrainCrispness: (value: number) => void
+  onTerrainDustVisible: (value: boolean) => void
+  onSaturnPalette: (value: SaturnPalette) => void
+  onSaturnSensitivity: (value: number) => void
+  onSaturnShockwave: (value: number) => void
+  onSaturnParticleSize: (value: number) => void
+  onSaturnCrispness: (value: number) => void
+  onSaturnSpeed: (value: number) => void
+  onSaturnAsteroids: (value: boolean) => void
+  onVortexPalette: (value: VortexPalette) => void
+  onVortexSensitivity: (value: number) => void
+  onVortexFunnelStrength: (value: number) => void
+  onVortexParticleSize: (value: number) => void
+  onVortexCrispness: (value: number) => void
+  onVortexVisible: (value: boolean) => void
+  onWavePalette: (value: WavePalette) => void
+  onWaveSensitivity: (value: number) => void
+  onWaveStrength: (value: number) => void
+  onWaveParticleSize: (value: number) => void
+  onWaveCrispness: (value: number) => void
+  onWaveVisible: (value: boolean) => void
+  onGalaxySensitivity: (value: number) => void
+  onSpherePalette: (value: SpherePalette) => void
+  onSphereSensitivity: (value: number) => void
+  onSphereWaveStrength: (value: number) => void
+  onSphereParticleSize: (value: number) => void
+  onSphereCrispness: (value: number) => void
+  onSphereRingsVisible: (value: boolean) => void
 }
 
 export default function ThreeControlsPanel({
@@ -34,10 +107,45 @@ export default function ThreeControlsPanel({
   count,
   speed,
   depth,
-  ringSpeed,
-  ringScale,
+  ringPalette,
+  ringSensitivity,
+  ringHeightScale,
+  ringParticleSize,
+  ringCrispness,
+  ringRotationSpeed,
+  ringsVisible,
+  terrainPalette,
+  terrainSensitivity,
+  terrainHeight,
   terrainSpeed,
-  terrainAmplitude,
+  terrainCrispness,
+  terrainDustVisible,
+  saturnPalette,
+  saturnSensitivity,
+  saturnShockwave,
+  saturnParticleSize,
+  saturnCrispness,
+  saturnSpeed,
+  saturnAsteroids,
+  vortexPalette,
+  vortexSensitivity,
+  vortexFunnelStrength,
+  vortexParticleSize,
+  vortexCrispness,
+  vortexVisible,
+  wavePalette,
+  waveSensitivity,
+  waveStrength,
+  waveParticleSize,
+  waveCrispness,
+  waveVisible,
+  galaxySensitivity,
+  spherePalette,
+  sphereSensitivity,
+  sphereWaveStrength,
+  sphereParticleSize,
+  sphereCrispness,
+  sphereRingsVisible,
   layers,
   onAddElement,
   onRemoveElement,
@@ -46,10 +154,45 @@ export default function ThreeControlsPanel({
   onCount,
   onSpeed,
   onDepth,
-  onRingSpeed,
-  onRingScale,
+  onRingPalette,
+  onRingSensitivity,
+  onRingHeightScale,
+  onRingParticleSize,
+  onRingCrispness,
+  onRingRotationSpeed,
+  onRingsVisible,
+  onTerrainPalette,
+  onTerrainSensitivity,
+  onTerrainHeight,
   onTerrainSpeed,
-  onTerrainAmplitude,
+  onTerrainCrispness,
+  onTerrainDustVisible,
+  onSaturnPalette,
+  onSaturnSensitivity,
+  onSaturnShockwave,
+  onSaturnParticleSize,
+  onSaturnCrispness,
+  onSaturnSpeed,
+  onSaturnAsteroids,
+  onVortexPalette,
+  onVortexSensitivity,
+  onVortexFunnelStrength,
+  onVortexParticleSize,
+  onVortexCrispness,
+  onVortexVisible,
+  onWavePalette,
+  onWaveSensitivity,
+  onWaveStrength,
+  onWaveParticleSize,
+  onWaveCrispness,
+  onWaveVisible,
+  onGalaxySensitivity,
+  onSpherePalette,
+  onSphereSensitivity,
+  onSphereWaveStrength,
+  onSphereParticleSize,
+  onSphereCrispness,
+  onSphereRingsVisible,
 }: Props) {
   return (
     <aside
@@ -68,13 +211,15 @@ export default function ThreeControlsPanel({
                 ['particles', 'Particles'],
               ] as [LayerType, string][]).map(([type, label]) => (
                 <button
-                  className="two-d-element-add"
+                  className={`two-d-element-add${layers.some((layer) => layer.type === type) ? ' added' : ''}`}
                   key={type}
                   type="button"
+                  disabled={layers.some((layer) => layer.type === type)}
+                  aria-pressed={layers.some((layer) => layer.type === type)}
                   onClick={() => onAddElement(type)}
                 >
                   <span>{label}</span>
-                  <span aria-hidden="true">+</span>
+                  <span aria-hidden="true">{layers.some((layer) => layer.type === type) ? '✓' : '+'}</span>
                 </button>
               ))}
             </div>
@@ -116,26 +261,86 @@ export default function ThreeControlsPanel({
         >
           NEON EQUALIZER RINGS
         </button>
+        <div className="ring-palette-list" aria-label="Paleta de cores dos anéis">
+          {([
+            ['cosmic', 'Cósmica', '#a855f7'],
+            ['cyber', 'Cyberpunk', '#facc15'],
+            ['emerald', 'Esmeralda', '#34d399'],
+            ['solar', 'Solar', '#f97316'],
+          ] as [RingPalette, string, string][]).map(([palette, label, swatch]) => (
+            <button
+              className={ringPalette === palette ? 'selected' : ''}
+              key={palette}
+              type="button"
+              aria-pressed={ringPalette === palette}
+              onClick={() => onRingPalette(palette)}
+            >
+              <span style={{ backgroundColor: swatch }} />
+              {label}
+            </button>
+          ))}
+        </div>
         <label>
-          Ring scale
+          Pixel crispness
           <input
             type="range"
-            min=".7"
-            max="1.8"
+            min="0"
+            max="1"
             step=".05"
-            value={ringScale}
-            onChange={(event) => onRingScale(Number(event.target.value))}
+            value={ringCrispness}
+            onChange={(event) => onRingCrispness(Number(event.target.value))}
           />
         </label>
         <label>
-          Rotation
+          Equalizer bar height
           <input
             type="range"
-            min=".25"
+            min=".2"
             max="3"
-            step=".05"
-            value={ringSpeed}
-            onChange={(event) => onRingSpeed(Number(event.target.value))}
+            step=".1"
+            value={ringHeightScale}
+            onChange={(event) => onRingHeightScale(Number(event.target.value))}
+          />
+        </label>
+        <label>
+          Particle size
+          <input
+            type="range"
+            min=".01"
+            max=".15"
+            step=".005"
+            value={ringParticleSize}
+            onChange={(event) => onRingParticleSize(Number(event.target.value))}
+          />
+        </label>
+        <label>
+          Audio sensitivity
+          <input
+            type="range"
+            min=".5"
+            max="4"
+            step=".1"
+            value={ringSensitivity}
+            onChange={(event) => onRingSensitivity(Number(event.target.value))}
+          />
+        </label>
+        <label>
+          Rotation speed
+          <input
+            type="range"
+            min="0"
+            max="3"
+            step=".1"
+            value={ringRotationSpeed}
+            onChange={(event) => onRingRotationSpeed(Number(event.target.value))}
+          />
+        </label>
+        <label className="ring-visibility-toggle">
+          Exibir partículas
+          <input
+            type="checkbox"
+            checked={ringsVisible}
+            onChange={(event) => onRingsVisible(event.target.checked)}
           />
         </label>
       </section>}
@@ -164,7 +369,7 @@ export default function ThreeControlsPanel({
             type="range"
             min="300"
             max="45000"
-            step="500"
+            step="100"
             value={count}
             onChange={(event) => onCount(Number(event.target.value))}
           />
@@ -173,7 +378,7 @@ export default function ThreeControlsPanel({
           Speed
           <input
             type="range"
-            min=".25"
+            min={formation === 'vortex' || formation === 'wave' ? '0' : formation === 'galaxy' ? '.1' : '.25'}
             max="3"
             step=".05"
             value={speed}
@@ -192,6 +397,254 @@ export default function ThreeControlsPanel({
           />
         </label>
       </section>}
+      {mode3D && mode === 'particles' && formation === 'galaxy' && (
+        <section className="three-control-section selected">
+          <h2 className="three-controls-title">GALAXY SETTINGS</h2>
+          <p className="three-control-description">Galáxia espiral com partículas reativas às frequências do áudio.</p>
+          <label>
+            Audio sensitivity
+            <input
+              type="range"
+              min=".5"
+              max="3"
+              step=".1"
+              value={galaxySensitivity}
+              onChange={(event) => onGalaxySensitivity(Number(event.target.value))}
+            />
+          </label>
+        </section>
+      )}
+      {mode3D && mode === 'particles' && formation === 'sphere' && (
+        <section className="three-control-section selected">
+          <h2 className="three-controls-title">SPHERE SETTINGS</h2>
+          <p className="three-control-description">Esfera de partículas com ondas de áudio e anéis orbitais.</p>
+          <div className="sphere-palette-list" aria-label="Paleta de cores da esfera">
+            {([
+              ['cosmic', 'Cósmica', '#9333ea'],
+              ['cyber', 'Cyberpunk', '#ec4899'],
+              ['emerald', 'Esmeralda', '#10b981'],
+              ['solar', 'Solar', '#ef4444'],
+            ] as [SpherePalette, string, string][]).map(([palette, label, swatch]) => (
+              <button
+                className={spherePalette === palette ? 'selected' : ''}
+                key={palette}
+                type="button"
+                aria-pressed={spherePalette === palette}
+                onClick={() => onSpherePalette(palette)}
+              >
+                <span style={{ backgroundColor: swatch }} />
+                {label}
+              </button>
+            ))}
+          </div>
+          <label>
+            Audio sensitivity
+            <input
+              type="range"
+              min=".5"
+              max="3.5"
+              step=".1"
+              value={sphereSensitivity}
+              onChange={(event) => onSphereSensitivity(Number(event.target.value))}
+            />
+          </label>
+          <label>
+            Wave strength
+            <input
+              type="range"
+              min=".2"
+              max="3"
+              step=".1"
+              value={sphereWaveStrength}
+              onChange={(event) => onSphereWaveStrength(Number(event.target.value))}
+            />
+          </label>
+          <label>
+            Particle size
+            <input
+              type="range"
+              min=".01"
+              max=".12"
+              step=".005"
+              value={sphereParticleSize}
+              onChange={(event) => onSphereParticleSize(Number(event.target.value))}
+            />
+          </label>
+          <label>
+            Pixel crispness
+            <input
+              type="range"
+              min="0"
+              max="1"
+              step=".05"
+              value={sphereCrispness}
+              onChange={(event) => onSphereCrispness(Number(event.target.value))}
+            />
+          </label>
+          <label className="sphere-rings-toggle">
+            Exibir anéis orbitais
+            <input
+              type="checkbox"
+              checked={sphereRingsVisible}
+              onChange={(event) => onSphereRingsVisible(event.target.checked)}
+            />
+          </label>
+        </section>
+      )}
+      {mode3D && mode === 'particles' && formation === 'vortex' && (
+        <section className="three-control-section selected">
+          <h2 className="three-controls-title">VORTEX SETTINGS</h2>
+          <p className="three-control-description">Funil de partículas com movimento e brilho reativos ao áudio.</p>
+          <div className="vortex-palette-list" aria-label="Paleta de cores do vórtice">
+            {([
+              ['cosmic', 'Cósmica', '#a855f7'],
+              ['cyber', 'Cyberpunk', '#facc15'],
+              ['emerald', 'Esmeralda', '#34d399'],
+              ['solar', 'Solar', '#f97316'],
+            ] as [VortexPalette, string, string][]).map(([palette, label, swatch]) => (
+              <button
+                className={vortexPalette === palette ? 'selected' : ''}
+                key={palette}
+                type="button"
+                aria-pressed={vortexPalette === palette}
+                onClick={() => onVortexPalette(palette)}
+              >
+                <span style={{ backgroundColor: swatch }} />
+                {label}
+              </button>
+            ))}
+          </div>
+          <label>
+            Audio sensitivity
+            <input
+              type="range"
+              min=".5"
+              max="4"
+              step=".1"
+              value={vortexSensitivity}
+              onChange={(event) => onVortexSensitivity(Number(event.target.value))}
+            />
+          </label>
+          <label>
+            Funnel strength
+            <input
+              type="range"
+              min=".2"
+              max="3"
+              step=".1"
+              value={vortexFunnelStrength}
+              onChange={(event) => onVortexFunnelStrength(Number(event.target.value))}
+            />
+          </label>
+          <label>
+            Particle size
+            <input
+              type="range"
+              min=".01"
+              max=".15"
+              step=".005"
+              value={vortexParticleSize}
+              onChange={(event) => onVortexParticleSize(Number(event.target.value))}
+            />
+          </label>
+          <label>
+            Pixel crispness
+            <input
+              type="range"
+              min="0"
+              max="1"
+              step=".05"
+              value={vortexCrispness}
+              onChange={(event) => onVortexCrispness(Number(event.target.value))}
+            />
+          </label>
+          <label className="vortex-visibility-toggle">
+            Exibir partículas
+            <input
+              type="checkbox"
+              checked={vortexVisible}
+              onChange={(event) => onVortexVisible(event.target.checked)}
+            />
+          </label>
+        </section>
+      )}
+      {mode3D && mode === 'particles' && formation === 'wave' && (
+        <section className="three-control-section selected">
+          <h2 className="three-controls-title">WAVE SETTINGS</h2>
+          <p className="three-control-description">Oceano de partículas com ondas concêntricas reativas ao áudio.</p>
+          <div className="wave-palette-list" aria-label="Paleta de cores da onda">
+            {([
+              ['cosmic', 'Cósmica', '#9333ea'],
+              ['cyber', 'Cyberpunk', '#ec4899'],
+              ['emerald', 'Esmeralda', '#10b981'],
+              ['solar', 'Solar', '#ef4444'],
+            ] as [WavePalette, string, string][]).map(([palette, label, swatch]) => (
+              <button
+                className={wavePalette === palette ? 'selected' : ''}
+                key={palette}
+                type="button"
+                aria-pressed={wavePalette === palette}
+                onClick={() => onWavePalette(palette)}
+              >
+                <span style={{ backgroundColor: swatch }} />
+                {label}
+              </button>
+            ))}
+          </div>
+          <label>
+            Audio sensitivity
+            <input
+              type="range"
+              min=".5"
+              max="4"
+              step=".1"
+              value={waveSensitivity}
+              onChange={(event) => onWaveSensitivity(Number(event.target.value))}
+            />
+          </label>
+          <label>
+            Wave strength
+            <input
+              type="range"
+              min=".2"
+              max="3"
+              step=".1"
+              value={waveStrength}
+              onChange={(event) => onWaveStrength(Number(event.target.value))}
+            />
+          </label>
+          <label>
+            Particle size
+            <input
+              type="range"
+              min=".01"
+              max=".15"
+              step=".005"
+              value={waveParticleSize}
+              onChange={(event) => onWaveParticleSize(Number(event.target.value))}
+            />
+          </label>
+          <label>
+            Pixel crispness
+            <input
+              type="range"
+              min="0"
+              max="1"
+              step=".05"
+              value={waveCrispness}
+              onChange={(event) => onWaveCrispness(Number(event.target.value))}
+            />
+          </label>
+          <label className="wave-visibility-toggle">
+            Exibir partículas
+            <input
+              type="checkbox"
+              checked={waveVisible}
+              onChange={(event) => onWaveVisible(event.target.checked)}
+            />
+          </label>
+        </section>
+      )}
       {mode3D && <section className={mode === 'terrain' ? 'three-control-section selected' : 'three-control-section'}>
         <button
           className="three-controls-title"
@@ -201,27 +654,169 @@ export default function ThreeControlsPanel({
         >
           NEON TERRAIN
         </button>
-        <p className="three-control-description">Malha neon que ondula com o grave.</p>
+        <p className="three-control-description">Montanhas synthwave, sol retrô e poeira neon reativos ao áudio.</p>
+        <div className="terrain-palette-list" aria-label="Paleta de cores do terreno">
+          {([
+            ['cosmic', 'Cósmica', '#ec4899'],
+            ['cyber', 'Cyberpunk', '#06b6d4'],
+            ['emerald', 'Esmeralda', '#10b981'],
+            ['solar', 'Solar', '#f97316'],
+          ] as [TerrainPalette, string, string][]).map(([palette, label, swatch]) => (
+            <button
+              className={terrainPalette === palette ? 'selected' : ''}
+              key={palette}
+              type="button"
+              aria-pressed={terrainPalette === palette}
+              onClick={() => onTerrainPalette(palette)}
+            >
+              <span style={{ backgroundColor: swatch }} />
+              {label}
+            </button>
+          ))}
+        </div>
         <label>
-          Wave speed
+          Pixel crispness
           <input
             type="range"
-            min=".25"
-            max="3"
+            min="0"
+            max="1"
             step=".05"
+            value={terrainCrispness}
+            onChange={(event) => onTerrainCrispness(Number(event.target.value))}
+          />
+        </label>
+        <label>
+          Mountain height
+          <input
+            type="range"
+            min=".2"
+            max="3.5"
+            step=".1"
+            value={terrainHeight}
+            onChange={(event) => onTerrainHeight(Number(event.target.value))}
+          />
+        </label>
+        <label>
+          Audio sensitivity
+          <input
+            type="range"
+            min=".5"
+            max="4"
+            step=".1"
+            value={terrainSensitivity}
+            onChange={(event) => onTerrainSensitivity(Number(event.target.value))}
+          />
+        </label>
+        <label>
+          Displacement speed
+          <input
+            type="range"
+            min="0"
+            max="3"
+            step=".1"
             value={terrainSpeed}
             onChange={(event) => onTerrainSpeed(Number(event.target.value))}
           />
         </label>
+        <label className="terrain-dust-toggle">
+          Show neon dust
+          <input
+            type="checkbox"
+            checked={terrainDustVisible}
+            onChange={(event) => onTerrainDustVisible(event.target.checked)}
+          />
+        </label>
+      </section>}
+      {mode3D && <section className={mode === 'saturn' ? 'three-control-section selected' : 'three-control-section'}>
+        <button
+          className="three-controls-title"
+          type="button"
+          aria-pressed={mode === 'saturn'}
+          onClick={() => onModeChange('saturn')}
+        >
+          SATURN RINGS AUDIO REACTOR
+        </button>
+        <p className="three-control-description">Planeta central e campo orbital reativo ao áudio.</p>
+        <div className="saturn-palette-list" aria-label="Paleta de cores">
+          {([
+            ['cosmic', 'Cósmica', '#a855f7'],
+            ['cyber', 'Cyberpunk', '#facc15'],
+            ['emerald', 'Esmeralda', '#34d399'],
+            ['solar', 'Solar', '#f97316'],
+          ] as [SaturnPalette, string, string][]).map(([palette, label, swatch]) => (
+            <button
+              className={saturnPalette === palette ? 'selected' : ''}
+              key={palette}
+              type="button"
+              aria-pressed={saturnPalette === palette}
+              onClick={() => onSaturnPalette(palette)}
+            >
+              <span style={{ backgroundColor: swatch }} />
+              {label}
+            </button>
+          ))}
+        </div>
         <label>
-          Bass response
+          Pixel crispness
+          <input
+            type="range"
+            min="0"
+            max="1"
+            step=".05"
+            value={saturnCrispness}
+            onChange={(event) => onSaturnCrispness(Number(event.target.value))}
+          />
+        </label>
+        <label>
+          Shockwave
           <input
             type="range"
             min=".2"
-            max="2.5"
-            step=".05"
-            value={terrainAmplitude}
-            onChange={(event) => onTerrainAmplitude(Number(event.target.value))}
+            max="3"
+            step=".1"
+            value={saturnShockwave}
+            onChange={(event) => onSaturnShockwave(Number(event.target.value))}
+          />
+        </label>
+        <label>
+          Asteroid size
+          <input
+            type="range"
+            min=".01"
+            max=".15"
+            step=".005"
+            value={saturnParticleSize}
+            onChange={(event) => onSaturnParticleSize(Number(event.target.value))}
+          />
+        </label>
+        <label>
+          Audio sensitivity
+          <input
+            type="range"
+            min=".5"
+            max="4"
+            step=".1"
+            value={saturnSensitivity}
+            onChange={(event) => onSaturnSensitivity(Number(event.target.value))}
+          />
+        </label>
+        <label>
+          Rotation speed
+          <input
+            type="range"
+            min="0"
+            max="3"
+            step=".1"
+            value={saturnSpeed}
+            onChange={(event) => onSaturnSpeed(Number(event.target.value))}
+          />
+        </label>
+        <label className="saturn-asteroid-toggle">
+          Exibir campo de asteroides
+          <input
+            type="checkbox"
+            checked={saturnAsteroids}
+            onChange={(event) => onSaturnAsteroids(event.target.checked)}
           />
         </label>
       </section>}

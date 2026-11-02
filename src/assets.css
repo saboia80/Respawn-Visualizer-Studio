@@ -40,11 +40,51 @@
 .three-controls label { display: grid; gap: 6px; color: #adb4c4; }
 .three-controls select { width: 100%; border: 1px solid #343c4c; border-radius: 4px; padding: 6px; color: #e3e6ef; background: #181e2a; }
 .three-controls input[type='range'] { width: 100%; accent-color: #7d4dff; }
+.three-controls .terrain-palette-list { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.terrain-palette-list button { display: flex; align-items: center; gap: 6px; border: 1px solid #292f3e; border-radius: 5px; padding: 6px; color: #adb4c4; background: #151b26; font-size: 10px; cursor: pointer; }
+.terrain-palette-list button.selected { border-color: #6945d8; color: #fff; background: #211b38; }
+.terrain-palette-list button span { width: 9px; height: 9px; border-radius: 50%; box-shadow: 0 0 8px currentColor; }
+.three-controls label.terrain-dust-toggle { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.terrain-dust-toggle input { accent-color: #7d4dff; }
+.three-controls .ring-palette-list { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.ring-palette-list button { display: flex; align-items: center; gap: 6px; border: 1px solid #292f3e; border-radius: 5px; padding: 6px; color: #adb4c4; background: #151b26; font-size: 10px; cursor: pointer; }
+.ring-palette-list button.selected { border-color: #6945d8; color: #fff; background: #211b38; }
+.ring-palette-list button span { width: 9px; height: 9px; border-radius: 50%; box-shadow: 0 0 8px currentColor; }
+.three-controls label.ring-visibility-toggle { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ring-visibility-toggle input { accent-color: #7d4dff; }
+.three-controls .saturn-palette-list { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.saturn-palette-list button { display: flex; align-items: center; gap: 6px; border: 1px solid #292f3e; border-radius: 5px; padding: 6px; color: #adb4c4; background: #151b26; font-size: 10px; cursor: pointer; }
+.saturn-palette-list button.selected { border-color: #6945d8; color: #fff; background: #211b38; }
+.saturn-palette-list button span { width: 9px; height: 9px; border-radius: 50%; box-shadow: 0 0 8px currentColor; }
+.three-controls label.saturn-asteroid-toggle { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.saturn-asteroid-toggle input { accent-color: #7d4dff; }
+.three-controls .vortex-palette-list { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.vortex-palette-list button { display: flex; align-items: center; gap: 6px; border: 1px solid #292f3e; border-radius: 5px; padding: 6px; color: #adb4c4; background: #151b26; font-size: 10px; cursor: pointer; }
+.vortex-palette-list button.selected { border-color: #6945d8; color: #fff; background: #211b38; }
+.vortex-palette-list button span { width: 9px; height: 9px; border-radius: 50%; box-shadow: 0 0 8px currentColor; }
+.three-controls label.vortex-visibility-toggle { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.vortex-visibility-toggle input { accent-color: #7d4dff; }
+.three-controls .wave-palette-list { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.wave-palette-list button { display: flex; align-items: center; gap: 6px; border: 1px solid #292f3e; border-radius: 5px; padding: 6px; color: #adb4c4; background: #151b26; font-size: 10px; cursor: pointer; }
+.wave-palette-list button.selected { border-color: #6945d8; color: #fff; background: #211b38; }
+.wave-palette-list button span { width: 9px; height: 9px; border-radius: 50%; box-shadow: 0 0 8px currentColor; }
+.three-controls label.wave-visibility-toggle { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.wave-visibility-toggle input { accent-color: #7d4dff; }
+.three-controls .sphere-palette-list { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.sphere-palette-list button { display: flex; align-items: center; gap: 6px; border: 1px solid #292f3e; border-radius: 5px; padding: 6px; color: #adb4c4; background: #151b26; font-size: 10px; cursor: pointer; }
+.sphere-palette-list button.selected { border-color: #6945d8; color: #fff; background: #211b38; }
+.sphere-palette-list button span { width: 9px; height: 9px; border-radius: 50%; box-shadow: 0 0 8px currentColor; }
+.three-controls label.sphere-rings-toggle { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sphere-rings-toggle input { accent-color: #7d4dff; }
+.three-scene-layer .interactive-three-canvas { pointer-events: auto; }
 .two-d-elements-panel .three-controls-title { margin: 0; cursor: default; }
 .two-d-element-list,.two-d-layer-list { display: grid; gap: 7px; }
 .two-d-element-add,.two-d-layer-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 1px solid #292f3e; border-radius: 5px; padding: 8px; color: #cbd4ff; background: #151b26; font-size: 11px; }
 .two-d-element-add { width: 100%; cursor: pointer; text-align: left; }
 .two-d-element-add:hover { border-color: #6945d8; background: #211b38; }
+.two-d-element-add.added,
+.two-d-element-add:disabled { border-color: #3d3565; color: #77718f; background: #121622; cursor: not-allowed; opacity: .8; }
+.two-d-element-add.added span:last-child { color: #7dcead; }
 .two-d-element-add span:last-child { color: #a98aff; font-size: 16px; }
 .two-d-layer-item { color: #adb4c4; }
 .two-d-layer-item button { width: 22px; height: 22px; border: 1px solid #713b5b; border-radius: 4px; color: #ff7b9e; background: #241523; font-size: 16px; cursor: pointer; }

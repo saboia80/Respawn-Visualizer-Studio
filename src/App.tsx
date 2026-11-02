@@ -7,8 +7,11 @@ import { defaultVisualizerConfig, VisualizerConfig } from './visualizerTypes'
 import { createLayer, emptyScene, LayerType, VisualizerScene } from './visualizerScene'
 import { renderScene } from './sceneRenderer'
 import ThreeVisualizerScene from './scenes/ThreeVisualizerScene'
-import type { ParticleFormation } from './scenes/ParticleDance3D'
+import type { ParticleFormation, SpherePalette, VortexPalette, WavePalette } from './scenes/ParticleDance3D'
 import type { Scene3DMode } from './scenes/scene3DTypes'
+import type { SaturnPalette } from './scenes/SaturnRings3D'
+import type { RingPalette } from './scenes/ThreeSceneParts'
+import type { TerrainPalette } from './scenes/NeonTerrain'
 import ThreeControlsPanel from './scenes/ThreeControlsPanel'
 import SceneModeSwitch from './scenes/SceneModeSwitch'
 
@@ -72,10 +75,45 @@ function App() {
   const [particleCount, setParticleCount] = useState(45000)
   const [particleSpeed, setParticleSpeed] = useState(1)
   const [particleDepth, setParticleDepth] = useState(1)
-  const [ringSpeed, setRingSpeed] = useState(1)
-  const [ringScale, setRingScale] = useState(1)
+  const [ringPalette, setRingPalette] = useState<RingPalette>('cosmic')
+  const [ringSensitivity, setRingSensitivity] = useState(1.5)
+  const [ringHeightScale, setRingHeightScale] = useState(1.2)
+  const [ringParticleSize, setRingParticleSize] = useState(0.06)
+  const [ringCrispness, setRingCrispness] = useState(1)
+  const [ringRotationSpeed, setRingRotationSpeed] = useState(1)
+  const [ringsVisible, setRingsVisible] = useState(true)
+  const [terrainPalette, setTerrainPalette] = useState<TerrainPalette>('cosmic')
+  const [terrainSensitivity, setTerrainSensitivity] = useState(1.5)
+  const [terrainHeight, setTerrainHeight] = useState(1.5)
   const [terrainSpeed, setTerrainSpeed] = useState(1)
-  const [terrainAmplitude, setTerrainAmplitude] = useState(1)
+  const [terrainCrispness, setTerrainCrispness] = useState(1)
+  const [terrainDustVisible, setTerrainDustVisible] = useState(true)
+  const [saturnPalette, setSaturnPalette] = useState<SaturnPalette>('cosmic')
+  const [saturnSensitivity, setSaturnSensitivity] = useState(1.5)
+  const [saturnShockwave, setSaturnShockwave] = useState(1.2)
+  const [saturnParticleSize, setSaturnParticleSize] = useState(0.05)
+  const [saturnCrispness, setSaturnCrispness] = useState(1)
+  const [saturnSpeed, setSaturnSpeed] = useState(1)
+  const [saturnAsteroids, setSaturnAsteroids] = useState(true)
+  const [vortexPalette, setVortexPalette] = useState<VortexPalette>('cosmic')
+  const [vortexSensitivity, setVortexSensitivity] = useState(1.5)
+  const [vortexFunnelStrength, setVortexFunnelStrength] = useState(1.2)
+  const [vortexParticleSize, setVortexParticleSize] = useState(0.045)
+  const [vortexCrispness, setVortexCrispness] = useState(1)
+  const [vortexVisible, setVortexVisible] = useState(true)
+  const [wavePalette, setWavePalette] = useState<WavePalette>('cosmic')
+  const [waveSensitivity, setWaveSensitivity] = useState(1.5)
+  const [waveStrength, setWaveStrength] = useState(1.2)
+  const [waveParticleSize, setWaveParticleSize] = useState(0.05)
+  const [waveCrispness, setWaveCrispness] = useState(1)
+  const [waveVisible, setWaveVisible] = useState(true)
+  const [galaxySensitivity, setGalaxySensitivity] = useState(1.5)
+  const [spherePalette, setSpherePalette] = useState<SpherePalette>('cosmic')
+  const [sphereSensitivity, setSphereSensitivity] = useState(1.5)
+  const [sphereWaveStrength, setSphereWaveStrength] = useState(1.2)
+  const [sphereParticleSize, setSphereParticleSize] = useState(0.05)
+  const [sphereCrispness, setSphereCrispness] = useState(1)
+  const [sphereRingsVisible, setSphereRingsVisible] = useState(true)
 
   useEffect(() => () => {
     sourceRef.current?.disconnect()
@@ -453,10 +491,46 @@ function App() {
               particleCount={particleCount}
               movementSpeed={particleSpeed}
               depth={particleDepth}
-              ringSpeed={ringSpeed}
-              ringScale={ringScale}
+              ringPalette={ringPalette}
+              ringSensitivity={ringSensitivity}
+              ringHeightScale={ringHeightScale}
+              ringParticleSize={ringParticleSize}
+              ringCrispness={ringCrispness}
+              ringRotationSpeed={ringRotationSpeed}
+              ringsVisible={ringsVisible}
+              terrainPalette={terrainPalette}
+              terrainSensitivity={terrainSensitivity}
+              terrainHeight={terrainHeight}
               terrainSpeed={terrainSpeed}
-              terrainAmplitude={terrainAmplitude}
+              terrainCrispness={terrainCrispness}
+              terrainDustVisible={terrainDustVisible}
+              saturnPalette={saturnPalette}
+              saturnSensitivity={saturnSensitivity}
+              saturnShockwave={saturnShockwave}
+              saturnParticleSize={saturnParticleSize}
+              saturnCrispness={saturnCrispness}
+              saturnSpeed={saturnSpeed}
+              saturnAsteroids={saturnAsteroids}
+              vortexPalette={vortexPalette}
+              vortexSensitivity={vortexSensitivity}
+              vortexFunnelStrength={vortexFunnelStrength}
+              vortexParticleSize={vortexParticleSize}
+              vortexCrispness={vortexCrispness}
+              vortexVisible={vortexVisible}
+              wavePalette={wavePalette}
+              waveSensitivity={waveSensitivity}
+              waveStrength={waveStrength}
+              waveParticleSize={waveParticleSize}
+              waveCrispness={waveCrispness}
+              waveVisible={waveVisible}
+              galaxySensitivity={galaxySensitivity}
+              spherePalette={spherePalette}
+              sphereSensitivity={sphereSensitivity}
+              sphereWaveStrength={sphereWaveStrength}
+              sphereParticleSize={sphereParticleSize}
+              sphereCrispness={sphereCrispness}
+              sphereRingsVisible={sphereRingsVisible}
+              audioReactive={effects.audio}
             />
           </div>
         )
@@ -469,10 +543,45 @@ function App() {
           count={particleCount}
           speed={particleSpeed}
           depth={particleDepth}
-          ringSpeed={ringSpeed}
-          ringScale={ringScale}
+          ringPalette={ringPalette}
+          ringSensitivity={ringSensitivity}
+          ringHeightScale={ringHeightScale}
+          ringParticleSize={ringParticleSize}
+          ringCrispness={ringCrispness}
+          ringRotationSpeed={ringRotationSpeed}
+          ringsVisible={ringsVisible}
+          terrainPalette={terrainPalette}
+          terrainSensitivity={terrainSensitivity}
+          terrainHeight={terrainHeight}
           terrainSpeed={terrainSpeed}
-          terrainAmplitude={terrainAmplitude}
+          terrainCrispness={terrainCrispness}
+          terrainDustVisible={terrainDustVisible}
+          saturnPalette={saturnPalette}
+          saturnSensitivity={saturnSensitivity}
+          saturnShockwave={saturnShockwave}
+          saturnParticleSize={saturnParticleSize}
+          saturnCrispness={saturnCrispness}
+          saturnSpeed={saturnSpeed}
+          saturnAsteroids={saturnAsteroids}
+          vortexPalette={vortexPalette}
+          vortexSensitivity={vortexSensitivity}
+          vortexFunnelStrength={vortexFunnelStrength}
+          vortexParticleSize={vortexParticleSize}
+          vortexCrispness={vortexCrispness}
+          vortexVisible={vortexVisible}
+          wavePalette={wavePalette}
+          waveSensitivity={waveSensitivity}
+          waveStrength={waveStrength}
+          waveParticleSize={waveParticleSize}
+          waveCrispness={waveCrispness}
+          waveVisible={waveVisible}
+          galaxySensitivity={galaxySensitivity}
+          spherePalette={spherePalette}
+          sphereSensitivity={sphereSensitivity}
+          sphereWaveStrength={sphereWaveStrength}
+          sphereParticleSize={sphereParticleSize}
+          sphereCrispness={sphereCrispness}
+          sphereRingsVisible={sphereRingsVisible}
           layers={scene.layers}
           onAddElement={(type: LayerType) => {
             const audioBand = genre.includes('Trap') || genre.includes('Drum')
@@ -484,7 +593,9 @@ function App() {
                   : 'all'
             setScene((current) => ({
               ...current,
-              layers: [...current.layers, createLayer(type, rainbow ? 'rainbow' : color, audioBand)],
+              layers: current.layers.some((layer) => layer.type === type)
+                ? current.layers
+                : [...current.layers, createLayer(type, rainbow ? 'rainbow' : color, audioBand)],
             }))
           }}
           onRemoveElement={(id) => {
@@ -498,10 +609,45 @@ function App() {
           onCount={setParticleCount}
           onSpeed={setParticleSpeed}
           onDepth={setParticleDepth}
-          onRingSpeed={setRingSpeed}
-          onRingScale={setRingScale}
+          onRingPalette={setRingPalette}
+          onRingSensitivity={setRingSensitivity}
+          onRingHeightScale={setRingHeightScale}
+          onRingParticleSize={setRingParticleSize}
+          onRingCrispness={setRingCrispness}
+          onRingRotationSpeed={setRingRotationSpeed}
+          onRingsVisible={setRingsVisible}
+          onTerrainPalette={setTerrainPalette}
+          onTerrainSensitivity={setTerrainSensitivity}
+          onTerrainHeight={setTerrainHeight}
           onTerrainSpeed={setTerrainSpeed}
-          onTerrainAmplitude={setTerrainAmplitude}
+          onTerrainCrispness={setTerrainCrispness}
+          onTerrainDustVisible={setTerrainDustVisible}
+          onSaturnPalette={setSaturnPalette}
+          onSaturnSensitivity={setSaturnSensitivity}
+          onSaturnShockwave={setSaturnShockwave}
+          onSaturnParticleSize={setSaturnParticleSize}
+          onSaturnCrispness={setSaturnCrispness}
+          onSaturnSpeed={setSaturnSpeed}
+          onSaturnAsteroids={setSaturnAsteroids}
+          onVortexPalette={setVortexPalette}
+          onVortexSensitivity={setVortexSensitivity}
+          onVortexFunnelStrength={setVortexFunnelStrength}
+          onVortexParticleSize={setVortexParticleSize}
+          onVortexCrispness={setVortexCrispness}
+          onVortexVisible={setVortexVisible}
+          onWavePalette={setWavePalette}
+          onWaveSensitivity={setWaveSensitivity}
+          onWaveStrength={setWaveStrength}
+          onWaveParticleSize={setWaveParticleSize}
+          onWaveCrispness={setWaveCrispness}
+          onWaveVisible={setWaveVisible}
+          onGalaxySensitivity={setGalaxySensitivity}
+          onSpherePalette={setSpherePalette}
+          onSphereSensitivity={setSphereSensitivity}
+          onSphereWaveStrength={setSphereWaveStrength}
+          onSphereParticleSize={setSphereParticleSize}
+          onSphereCrispness={setSphereCrispness}
+          onSphereRingsVisible={setSphereRingsVisible}
         />
       )}
       sceneModeSwitch={<SceneModeSwitch mode3D={scene3D} onChange={setScene3D} />}
