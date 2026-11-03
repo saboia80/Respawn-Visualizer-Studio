@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import type { ReactNode, RefObject } from 'react'
 import TransportControls from './TransportControls'
 
@@ -52,6 +53,9 @@ export default function PreviewCard({
   onAudioTimeUpdate,
   onAudioEnded,
 }: PreviewCardProps) {
+  const zoom2D = useRef(1)
+  const zoomDrag = useRef<{ pointerId: number; y: number } | null>(null)
+
   const toggleFullscreen = async () => {
     if (!document.fullscreenElement) await stageRef.current?.requestFullscreen()
     else await document.exitFullscreen()
@@ -70,7 +74,29 @@ export default function PreviewCard({
       </div>
       <div className={threeControls ? 'preview-workspace has-3d-controls' : 'preview-workspace'}>
         {threeControls}
-        <div ref={stageRef} className="preview-stage">
+        <div
+          ref={stageRef}
+          className="preview-stage"
+          onContextMenu={(event) => event.preventDefault()}
+          onPointerDown={(event) => {
+            if (event.button !== 2 || event.currentTarget.dataset.scene3d === 'on') return
+            event.preventDefault()
+            zoomDrag.current = { pointerId: event.pointerId, y: event.clientY }
+            event.currentTarget.setPointerCapture(event.pointerId)
+          }}
+          onPointerMove={(event) => {
+            const drag = zoomDrag.current
+            if (!drag || drag.pointerId !== event.pointerId) return
+            zoom2D.current = Math.min(3, Math.max(0.5, zoom2D.current * Math.exp((drag.y - event.clientY) * 0.008)))
+            drag.y = event.clientY
+            event.currentTarget.style.setProperty('--preview-zoom-2d', String(zoom2D.current))
+          }}
+          onPointerUp={(event) => {
+            if (zoomDrag.current?.pointerId === event.pointerId) zoomDrag.current = null
+          }}
+          onPointerCancel={() => { zoomDrag.current = null }}
+          onLostPointerCapture={() => { zoomDrag.current = null }}
+        >
           {backgroundType === 'video' && <video src={backgroundUrl} autoPlay muted loop />}
           {backgroundType === 'image' && <img src={backgroundUrl} alt="Background" />}
           <div className="preview-tint" />

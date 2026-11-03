@@ -113,7 +113,6 @@ export default function ThreeControlsPanel({
   ringParticleSize,
   ringCrispness,
   ringRotationSpeed,
-  ringsVisible,
   terrainPalette,
   terrainSensitivity,
   terrainHeight,
@@ -132,13 +131,11 @@ export default function ThreeControlsPanel({
   vortexFunnelStrength,
   vortexParticleSize,
   vortexCrispness,
-  vortexVisible,
   wavePalette,
   waveSensitivity,
   waveStrength,
   waveParticleSize,
   waveCrispness,
-  waveVisible,
   galaxySensitivity,
   spherePalette,
   sphereSensitivity,
@@ -160,7 +157,6 @@ export default function ThreeControlsPanel({
   onRingParticleSize,
   onRingCrispness,
   onRingRotationSpeed,
-  onRingsVisible,
   onTerrainPalette,
   onTerrainSensitivity,
   onTerrainHeight,
@@ -179,13 +175,11 @@ export default function ThreeControlsPanel({
   onVortexFunnelStrength,
   onVortexParticleSize,
   onVortexCrispness,
-  onVortexVisible,
   onWavePalette,
   onWaveSensitivity,
   onWaveStrength,
   onWaveParticleSize,
   onWaveCrispness,
-  onWaveVisible,
   onGalaxySensitivity,
   onSpherePalette,
   onSphereSensitivity,
@@ -335,14 +329,7 @@ export default function ThreeControlsPanel({
             onChange={(event) => onRingRotationSpeed(Number(event.target.value))}
           />
         </label>
-        <label className="ring-visibility-toggle">
-          Exibir partículas
-          <input
-            type="checkbox"
-            checked={ringsVisible}
-            onChange={(event) => onRingsVisible(event.target.checked)}
-          />
-        </label>
+
       </section>}
 
       {mode3D && <section className={mode === 'particles' ? 'three-control-section selected' : 'three-control-section'}>
@@ -363,6 +350,10 @@ export default function ThreeControlsPanel({
             <option value="vortex">Vortex</option>
           </select>
         </label>
+        {formation === 'galaxy' && <p className="three-control-description">Galáxia espiral com partículas reativas às frequências do áudio.</p>}
+        {formation === 'sphere' && <p className="three-control-description">Esfera de partículas com ondas de áudio e anéis orbitais.</p>}
+        {formation === 'vortex' && <p className="three-control-description">Funil de partículas com movimento e brilho reativos ao áudio.</p>}
+        {formation === 'wave' && <p className="three-control-description">Oceano de partículas com ondas concêntricas reativas ao áudio.</p>}
         <label>
           Particles
           <input
@@ -396,11 +387,8 @@ export default function ThreeControlsPanel({
             onChange={(event) => onDepth(Number(event.target.value))}
           />
         </label>
-      </section>}
-      {mode3D && mode === 'particles' && formation === 'galaxy' && (
-        <section className="three-control-section selected">
-          <h2 className="three-controls-title">GALAXY SETTINGS</h2>
-          <p className="three-control-description">Galáxia espiral com partículas reativas às frequências do áudio.</p>
+{mode3D && mode === 'particles' && formation === 'galaxy' && (
+        <div className="formation-settings">
           <label>
             Audio sensitivity
             <input
@@ -412,12 +400,10 @@ export default function ThreeControlsPanel({
               onChange={(event) => onGalaxySensitivity(Number(event.target.value))}
             />
           </label>
-        </section>
+        </div>
       )}
       {mode3D && mode === 'particles' && formation === 'sphere' && (
-        <section className="three-control-section selected">
-          <h2 className="three-controls-title">SPHERE SETTINGS</h2>
-          <p className="three-control-description">Esfera de partículas com ondas de áudio e anéis orbitais.</p>
+        <div className="formation-settings">
           <div className="sphere-palette-list" aria-label="Paleta de cores da esfera">
             {([
               ['cosmic', 'Cósmica', '#9333ea'],
@@ -479,6 +465,7 @@ export default function ThreeControlsPanel({
               step=".05"
               value={sphereCrispness}
               onChange={(event) => onSphereCrispness(Number(event.target.value))}
+
             />
           </label>
           <label className="sphere-rings-toggle">
@@ -489,12 +476,11 @@ export default function ThreeControlsPanel({
               onChange={(event) => onSphereRingsVisible(event.target.checked)}
             />
           </label>
-        </section>
+
+        </div>
       )}
       {mode3D && mode === 'particles' && formation === 'vortex' && (
-        <section className="three-control-section selected">
-          <h2 className="three-controls-title">VORTEX SETTINGS</h2>
-          <p className="three-control-description">Funil de partículas com movimento e brilho reativos ao áudio.</p>
+        <div className="formation-settings">
           <div className="vortex-palette-list" aria-label="Paleta de cores do vórtice">
             {([
               ['cosmic', 'Cósmica', '#a855f7'],
@@ -558,20 +544,11 @@ export default function ThreeControlsPanel({
               onChange={(event) => onVortexCrispness(Number(event.target.value))}
             />
           </label>
-          <label className="vortex-visibility-toggle">
-            Exibir partículas
-            <input
-              type="checkbox"
-              checked={vortexVisible}
-              onChange={(event) => onVortexVisible(event.target.checked)}
-            />
-          </label>
-        </section>
+
+        </div>
       )}
       {mode3D && mode === 'particles' && formation === 'wave' && (
-        <section className="three-control-section selected">
-          <h2 className="three-controls-title">WAVE SETTINGS</h2>
-          <p className="three-control-description">Oceano de partículas com ondas concêntricas reativas ao áudio.</p>
+        <div className="formation-settings">
           <div className="wave-palette-list" aria-label="Paleta de cores da onda">
             {([
               ['cosmic', 'Cósmica', '#9333ea'],
@@ -635,16 +612,10 @@ export default function ThreeControlsPanel({
               onChange={(event) => onWaveCrispness(Number(event.target.value))}
             />
           </label>
-          <label className="wave-visibility-toggle">
-            Exibir partículas
-            <input
-              type="checkbox"
-              checked={waveVisible}
-              onChange={(event) => onWaveVisible(event.target.checked)}
-            />
-          </label>
-        </section>
+
+        </div>
       )}
+      </section>}
       {mode3D && <section className={mode === 'terrain' ? 'three-control-section selected' : 'three-control-section'}>
         <button
           className="three-controls-title"

@@ -41,7 +41,17 @@ type Props = {
   audioReactive?: boolean
 }
 const energy = (data: Uint8Array, from: number, to: number) => { let value = 0; const start = Math.floor(data.length * from), end = Math.max(start + 1, Math.floor(data.length * to)); for (let i = start; i < end; i += 1) value += data[i]; return value / (end - start) / 255 }
-function RainbowController({ enabled }: { enabled: boolean }) { useFrame((state) => { state.scene.traverse((object) => { const material = (object as THREE.Mesh | THREE.Points).material as THREE.Material & { color?: THREE.Color }; if (!material?.color) return; if (enabled) material.color.setHSL((state.clock.elapsedTime * .12 + object.id * .001) % 1, 1, .6); else material.color.set(0xffffff) }) }); return null }
+function RainbowController({ enabled, color }: { enabled: boolean; color: string }) {
+  useFrame((state) => {
+    state.scene.traverse((object) => {
+      const material = (object as THREE.Mesh | THREE.Points).material as THREE.Material & { color?: THREE.Color }
+      if (!material?.color) return
+      if (enabled) material.color.setHSL((state.clock.elapsedTime * .12 + object.id * .001) % 1, 1, .6)
+      else material.color.set(color)
+    })
+  })
+  return null
+}
 
 function GalaxyField({
   analyser,
@@ -626,6 +636,7 @@ function VortexField({
   particleSize,
   crispness,
   visible,
+  audioReactive,
 }: {
   analyser: AnalyserNode
   count: number
@@ -636,6 +647,7 @@ function VortexField({
   particleSize: number
   crispness: number
   visible: boolean
+  audioReactive: boolean
 }) {
   const points = useRef<THREE.Points>(null)
   const data = useMemo(() => new Uint8Array(analyser.frequencyBinCount), [analyser])
@@ -684,7 +696,7 @@ function VortexField({
     return { positions, angles, radii, heights, speedOffsets, baseColors, colors }
   }, [count, paletteColors])
   const texture = useMemo(() => createVortexTexture(crispness), [crispness])
-  const audioSensitivity = sensitivity / 65 * 1.5
+  const audioSensitivity = sensitivity
 
   useEffect(() => () => texture.dispose(), [texture])
 
@@ -696,6 +708,7 @@ function VortexField({
     if (!visible) return
     const now = state.clock.elapsedTime
     analyser.getByteFrequencyData(data)
+    if (!audioReactive) data.fill(0)
     const bassEnd = Math.max(1, Math.floor(data.length * 0.15))
     const midEnd = Math.max(bassEnd + 1, Math.floor(data.length * 0.5))
     let bassSum = 0
@@ -722,8 +735,8 @@ function VortexField({
     for (let index = 0; index < count; index += 1) {
       const offset = index * 3
       const baseRadius = radii[index]
-      const angle = angles[index] + time * (1.5 / (baseRadius + 0.2)) * speedOffsets[index] * (1 + mid * audioSensitivity)
-      const bassBoost = bass * audioSensitivity * 0.8
+      const angle = angles[index] + time * (1.5 / (baseRadius + 0.2)) * speedOffsets[index] + Math.sin(angles[index] * 2 + time) * mid * audioSensitivity * 0.08
+      const bassBoost = Math.min(0.25, bass * audioSensitivity * 0.18)
       const dynamicRadius = baseRadius * (1 + bassBoost * (1 - baseRadius / 9))
       const heightWave = Math.sin(time * 3 + baseRadius * 2) * treble * audioSensitivity * 0.4
       const glow = 1 + (bass * 0.6 + treble * 0.8) * audioSensitivity
@@ -902,11 +915,12 @@ export default function ParticleDance3D({
             particleSize={vortexParticleSize}
             crispness={vortexCrispness}
             visible={vortexVisible}
+            audioReactive={audioReactive}
           />
           : formation !== 'galaxy' && formation !== 'sphere' && formation !== 'wave'
             ? <ParticleField analyser={analyser} primaryColor={primaryColor} secondaryColor={secondaryColor} sensitivity={sensitivity} formation={formation} count={particleCount} cameraMovement={cameraMovement} movementSpeed={movementSpeed} rainbow={rainbow} />
             : null}
-        <RainbowController enabled={rainbow} />
+        <RainbowController enabled={rainbow} color={primaryColor} />
       </group>
       {bloom && (
         <EffectComposer>

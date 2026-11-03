@@ -1,4 +1,6 @@
-import { Canvas } from '@react-three/fiber'
+import { Canvas, useFrame } from '@react-three/fiber'
+import { useRef } from 'react'
+import * as THREE from 'three'
 import { OrbitControls } from '@react-three/drei'
 import { NeonEqualizerRings } from './ThreeSceneParts'
 import type { RingPalette } from './ThreeSceneParts'
@@ -64,6 +66,36 @@ type Props = {
   audioReactive: boolean
 }
 
+function ScenePaletteColor({ color, rainbow }: { color: string; rainbow: boolean }) {
+  const originalColors = useRef(new WeakMap<THREE.Material, THREE.Color>())
+  const wasRainbow = useRef(rainbow)
+  const selectedColor = useRef(new THREE.Color())
+  selectedColor.current.set(color)
+
+  useFrame(({ scene }) => {
+    const restore = rainbow && !wasRainbow.current
+    wasRainbow.current = rainbow
+    if (rainbow && !restore) return
+
+    scene.traverse((object) => {
+      const material = (object as THREE.Mesh | THREE.Points).material
+      if (!material) return
+      const materials = Array.isArray(material) ? material : [material]
+      materials.forEach((item) => {
+        const colored = item as THREE.Material & { color?: THREE.Color }
+        if (!colored.color) return
+        if (!originalColors.current.has(item)) originalColors.current.set(item, colored.color.clone())
+        if (restore) {
+          const original = originalColors.current.get(item)
+          if (original) colored.color.copy(original)
+        } else {
+          colored.color.copy(selectedColor.current)
+        }
+      })
+    })
+  })
+  return null
+}
 export default function ThreeVisualizerScene({
   active,
   mode,
@@ -165,6 +197,7 @@ export default function ThreeVisualizerScene({
           <>
             <NeonEqualizerRings
               key="neon-rings"
+              audioReactive={audioReactive}
               analyser={analyser}
               secondaryColor={secondaryColor}
               particles={particles}
@@ -182,7 +215,10 @@ export default function ThreeVisualizerScene({
             <OrbitControls
               makeDefault
               enablePan={false}
-              enableZoom={false}
+              enableZoom
+              minDistance={2}
+              maxDistance={100}
+              mouseButtons={{ LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.DOLLY }}
               minPolarAngle={Math.PI / 6}
               maxPolarAngle={Math.PI * 5 / 6}
             />
@@ -230,7 +266,10 @@ export default function ThreeVisualizerScene({
                   makeDefault
                   target={vortexCamera ? [0, -1, 0] : [0, 0, 0]}
                   enablePan={false}
-                  enableZoom={false}
+                  enableZoom
+              minDistance={2}
+              maxDistance={100}
+              mouseButtons={{ LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.DOLLY }}
                   minPolarAngle={Math.PI / 6}
                   maxPolarAngle={Math.PI * 5 / 6}
                 />
@@ -257,7 +296,10 @@ export default function ThreeVisualizerScene({
                   makeDefault
                   target={[0, -2, -15]}
                   enablePan={false}
-                  enableZoom={false}
+                  enableZoom
+              minDistance={2}
+              maxDistance={100}
+              mouseButtons={{ LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.DOLLY }}
                   minPolarAngle={Math.PI / 6}
                   maxPolarAngle={Math.PI * 5 / 6}
                 />
@@ -282,12 +324,16 @@ export default function ThreeVisualizerScene({
                 <OrbitControls
                   makeDefault
                   enablePan={false}
-                  enableZoom={false}
+                  enableZoom
+              minDistance={2}
+              maxDistance={100}
+              mouseButtons={{ LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.DOLLY }}
                   minPolarAngle={Math.PI / 6}
                   maxPolarAngle={Math.PI * 5 / 6}
                 />
               </>
             )}
+      {mode !== 'particles' && <ScenePaletteColor color={color} rainbow={rainbow} />}
     </Canvas>
   )
 }

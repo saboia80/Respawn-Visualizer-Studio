@@ -27,6 +27,7 @@ const ringPalettes: Record<RingPalette, { inside: string; outside: string; core:
 
 type Props = {
   analyser: AnalyserNode
+  audioReactive: boolean
   secondaryColor: string
   particles: boolean
   bloom: boolean
@@ -43,6 +44,7 @@ type Props = {
 
 export function NeonEqualizerRings({
   analyser,
+  audioReactive,
   secondaryColor,
   particles,
   bloom,
@@ -138,6 +140,7 @@ export function NeonEqualizerRings({
 
   useFrame((state) => {
     analyser.getByteFrequencyData(data)
+    if (!audioReactive) data.fill(0)
     const geometry = points.current?.geometry
     if (!geometry) return
 
