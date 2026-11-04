@@ -55,6 +55,31 @@ Estilo cyberpunk/synthwave, com cores neon azul, rosa e roxo.
 - Reprodução, pausa e barra de progresso
 - Pré-visualização em tela cheia
 
+## Concept Art Mode — Concert Stage
+- Concert Stage renderizado em Canvas 2D com `requestAnimationFrame` e `ResizeObserver`; a animação é suspensa fora da aba.
+- O `AnalyserNode` existente separa graves, médios e agudos com suavização e detecção de transientes; indicadores mostram estado sem sinal até o áudio estar tocando.
+- Efeitos independentes: feixes volumétricos de laser em perspectiva sem linha transversal animada, fumaça procedural com seleção de lado esquerdo/direito/ambos, flashes de batida e partículas de fogo, com ativação, cor, intensidade e velocidade configuráveis.
+- Anel reativo reutiliza o desenho do Circular Spectrum 2D (círculo-base e barras radiais), com espectro espelhado pelo eixo vertical para manter a mesma resposta musical nos lados esquerdo e direito; posição X/Y, escala e espessura são ajustáveis, e as barras reativas e o glow acompanham proporcionalmente o tamanho do palco.
+- Scene Asset pode reagir ao áudio com intensidade configurável; o fundo pulsa em escala, brilho e saturação usando o sinal suavizado do analisador já existente.
+- O preview da rota Elements usa o mesmo Concert Stage e compartilha as configurações de efeitos, anel e reatividade do Scene Asset com Concept Art; as Media Shapes permanecem editáveis sobre o visualizer.
+- O preview do Concept Stage possui controle para entrar em tela cheia, que some enquanto o preview está ampliado; a saída é feita pela tecla Esc.
+- A tela de preview do Create permanece montada, embora oculta durante o Concept Art, para preservar os canvases e efeitos 2D ao navegar; o áudio também permanece conectado ao `MediaElementAudioSourceNode`.
+
+## Navegação
+- Rotas internas: `/create`, `/concept-art`, `/presets`, `/library`, `/elements`, `/audio`, `/export`, `/settings` e `/help`.
+- A navegação atualiza o endereço sem recarregar a aplicação e suporta carregamento direto de rotas e histórico voltar/avançar do navegador.
+
+## Media Shapes 1.0
+- A seção Elements oferece camadas de Circle, Rectangle, Rounded Rectangle, Ellipse, Triangle e Hexagon, preenchidas com PNG/JPG/WebP, GIF ou MP4/WebM.
+- Imagens e vídeos são armazenados no IndexedDB; as propriedades das camadas e suas coordenadas normalizadas são armazenadas no `localStorage` do navegador. Referências quebradas podem ser reconectadas pelo inspector.
+- As camadas incluem máscara, arraste, alças de redimensionamento e rotação, bloqueio, visibilidade, ordem, opacidade, ajuste de mídia, borda, glow, sombra, blur, blend mode e controles de reação ao `AnalyserNode` existente.
+- Em Elements, o workspace organiza seleção de forma e Layers à esquerda, preview ao centro e Media Properties à direita; as colunas laterais preservam largura mínima e as ações das camadas ficam em uma segunda linha para não comprimir os nomes. Em telas menores, os painéis são empilhados.
+- Clicar em uma área vazia do preview ou do Concept Art Stage limpa a seleção da camada; cliques no próprio shape e nas alças de transformação preservam a seleção.
+- Preview e Concept Art usam regras compartilhadas de escala para palcos 16:9, limitados a 840 px e ao espaço disponível no layout; no fullscreen, ambos centralizam o maior palco 16:9 que cabe na tela, sem alterar as coordenadas da composição.
+- Ao focar a área vazia do preview Create/Elements/Concept Art, a barra de espaço alterna play/pause; o atalho não interfere em campos de edição ou quando uma camada Media Shape está selecionada.
+- GIFs permanecem animados no preview. Vídeos são sempre mudos e podem sincronizar, pausar, repetir e ajustar velocidade/offset em relação à reprodução principal.
+- As camadas também podem ser editadas sobre o Concept Art Stage. A exportação atual é PNG estático e captura apenas o frame corrente de GIF/vídeo; não há exportação de animação. Configurações ainda são globais ao navegador, sem associação a projetos ou presets, e o pipeline de exportação WebGL/3D não foi alterado.
+
 ## Próximas funcionalidades
 - Importação de logo
 - Presets de visualizadores

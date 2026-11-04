@@ -1,36 +1,49 @@
+import { appRoutes } from '../appRoutes'
+import type { AppRouteId } from '../appRoutes'
+
 type SidebarProps = {
-  activeTab: string
-  onSelectTab: (tab: string) => void
+  activeRoute: AppRouteId
+  onNavigate: (route: AppRouteId) => void
 }
 
-const tabs = [
-  ['Create', '✎'],
-  ['Presets', '◈'],
-  ['Library', '▣'],
-  ['Elements', '♧'],
-  ['Audio', '◖'],
-  ['Export', '⇧'],
-]
-
-export default function Sidebar({ activeTab, onSelectTab }: SidebarProps) {
+export default function Sidebar({ activeRoute, onNavigate }: SidebarProps) {
   return (
     <aside className="sidebar">
       <div className="brand-mark">∿</div>
       <div className="brand-title">VISUALIZER<br />STUDIO</div>
-      <nav>
-        {tabs.map(([tab, icon]) => (
-          <button
-            className={activeTab === tab ? 'nav-item active' : 'nav-item'}
-            key={tab}
-            onClick={() => onSelectTab(tab)}
+      <nav aria-label="Main navigation">
+        {appRoutes.slice(0, 7).map(({ id, label, path, icon }) => (
+          <a
+            className={activeRoute === id ? 'nav-item active' : 'nav-item'}
+            key={id}
+            href={path}
+            aria-current={activeRoute === id ? 'page' : undefined}
+            onClick={(event) => {
+              if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+              event.preventDefault()
+              onNavigate(id)
+            }}
           >
-            <span>{icon}</span>{tab}
-          </button>
+            <span>{icon}</span>{label}
+          </a>
         ))}
       </nav>
-      <div className="sidebar-bottom">
-        <button className="nav-item">⚙ Settings</button>
-        <button className="nav-item">ⓘ Help</button>
+      <div className="sidebar-bottom" aria-label="Support and settings">
+        {appRoutes.slice(7).map(({ id, label, path, icon }) => (
+          <a
+            className={activeRoute === id ? 'nav-item active' : 'nav-item'}
+            key={id}
+            href={path}
+            aria-current={activeRoute === id ? 'page' : undefined}
+            onClick={(event) => {
+              if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+              event.preventDefault()
+              onNavigate(id)
+            }}
+          >
+            <span>{icon}</span>{label}
+          </a>
+        ))}
       </div>
     </aside>
   )

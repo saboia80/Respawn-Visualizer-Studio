@@ -1,0 +1,193 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { MediaAsset, MediaAssetRecord, MediaShape, MediaShapeType } from './mediaShapes'
+import { createMediaShape, deleteMediaAsset, detectMediaType, loadMediaAssets, saveMediaAsset } from './mediaShapes'
+
+const storageKey = 'respawn-media-shapes-v1'
+
+function readSavedShapes(): MediaShape[] {
+  try {
+    const stored = localStorage.getItem(storageKey)
+    if (!stored) return []
+    const value: unknown = JSON.parse(stored)
+    if (!Array.isArray(value)) return []
+    return value.filter((item): item is MediaShape =>
+      item && typeof item === 'object'
+      && typeof item.id === 'string'
+      && typeof item.name === 'string'
+      && typeof item.shape === 'string'
+      && typeof item.x === 'number'
+      && typeof item.y === 'number'
+      && typeof item.width === 'number'
+      && typeof item.height === 'number'
+      && item.animation && typeof item.animation === 'object')
+  } catch (error) {
+    console.error('Não foi possível carregar as configurações de Media Shapes:', error)
+    return []
+  }
+}
+
+export default function useMediaShapes(onError: (message: string) => void) {
+  const [shapes, setShapes] = useState<MediaShape[]>(readSavedShapes)
+  const [assets, setAssets] = useState<MediaAsset[]>([])
+  const [assetUrls, setAssetUrls] = useState<Record<string, string>>({})
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const urlsRef = useRef(new Map<string, string>())
+  const selectedIdRef = useRef<string | null>(null)
+  const shapesRef = useRef(shapes)
+  shapesRef.current = shapes
+
+  const releaseAsset = useCallback((assetId: string) => {
+    const url = urlsRef.current.get(assetId)
+    if (url) URL.revokeObjectURL(url)
+    urlsRef.current.delete(assetId)
+    setAssetUrls((current) => {
+      const updated = { ...current }
+      delete updated[assetId]
+      return updated
+    })
+    setAssets((current) => current.filter((asset) => asset.id !== assetId))
+    void deleteMediaAsset(assetId).catch((error: unknown) => {
+      console.error('Falha ao excluir mídia do armazenamento local:', error)
+      onError('A camada foi removida, mas o arquivo não pôde ser excluído do armazenamento local.')
+    })
+  }, [onError])
+
+  useEffect(() => {
+    let active = true
+    void loadMediaAssets().then((records) => {
+      if (!active) return
+      const urls: Record<string, string> = {}
+      records.forEach((record: MediaAssetRecord) => {
+        urlsRef.current.set(record.metadata.id, URL.createObjectURL(record.blob))
+        urls[record.metadata.id] = urlsRef.current.get(record.metadata.id)!
+      })
+      setAssets(records.map((record) => record.metadata))
+      setAssetUrls(urls)
+    }).catch((error: unknown) => {
+      console.error('Falha ao carregar os arquivos Media Shapes:', error)
+      onError('Não foi possível recuperar a biblioteca Media Shapes deste navegador.')
+    })
+    return () => {
+      active = false
+      urlsRef.current.forEach((url) => URL.revokeObjectURL(url))
+      urlsRef.current.clear()
+    }
+  }, [onError])
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(shapes))
+    } catch (error) {
+      console.error('Falha ao salvar as configurações de Media Shapes:', error)
+      onError('Não foi possível salvar as configurações de Media Shapes localmente.')
+    }
+  }, [onError, shapes])
+
+  const addShape = useCallback((shape: MediaShapeType) => {
+    const next = createMediaShape(shape)
+    const updated = [...shapesRef.current, next]
+    shapesRef.current = updated
+    setShapes(updated)
+    selectedIdRef.current = next.id
+    setSelectedId(next.id)
+  }, [])
+
+  const updateShape = useCallback((id: string, changes: Partial<MediaShape>) => {
+    const updated = shapesRef.current.map((shape) => shape.id === id ? { ...shape, ...changes } : shape)
+    shapesRef.current = updated
+    setShapes(updated)
+  }, [])
+
+  const importMedia = useCallback(async (file: File) => {
+    const mediaType = detectMediaType(file)
+    if (!mediaType) {
+      onError('Formato incompatível. Use PNG, JPG, JPEG, WebP, GIF, MP4 ou WebM.')
+      return
+    }
+
+    const id = `media-asset-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+    const metadata: MediaAsset = { id, name: file.name, mimeType: file.type || inferMimeType(file.name), mediaType, createdAt: Date.now() }
+    try {
+      await saveMediaAsset({ metadata, blob: file })
+    } catch (error) {
+      console.error('Falha ao importar mídia para Media Shapes:', error)
+      onError(error instanceof Error ? error.message : 'Não foi possível armazenar o arquivo importado.')
+      return
+    }
+
+    const url = URL.createObjectURL(file)
+    urlsRef.current.set(id, url)
+    setAssets((current) => [...current, metadata])
+    setAssetUrls((current) => ({ ...current, [id]: url }))
+    const targetShapeId = selectedIdRef.current
+    const target = shapesRef.current.find((shape) => shape.id === targetShapeId)
+    let updatedShapes: MediaShape[]
+    if (target) {
+      updatedShapes = shapesRef.current.map((shape) => shape.id === target.id ? { ...shape, assetId: id } : shape)
+    } else {
+      const next = createMediaShape('rectangle', id)
+      next.name = file.name.replace(/\.[^.]+$/, '')
+      updatedShapes = [...shapesRef.current, next]
+      selectedIdRef.current = next.id
+      setSelectedId(next.id)
+    }
+    shapesRef.current = updatedShapes
+    setShapes(updatedShapes)
+
+    if (target?.assetId && !updatedShapes.some((shape) => shape.assetId === target.assetId)) {
+      releaseAsset(target.assetId)
+    }
+  }, [onError, releaseAsset])
+
+  const selectShape = useCallback((id: string | null) => {
+    selectedIdRef.current = id
+    setSelectedId(id)
+  }, [])
+
+  const duplicateShape = useCallback((id: string) => {
+    const current = shapesRef.current
+    const index = current.findIndex((shape) => shape.id === id)
+    if (index < 0) return
+    const original = current[index]
+    const duplicate = { ...original, id: `media-shape-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, name: `${original.name} copy`, x: Math.min(95, original.x + 3), y: Math.min(95, original.y + 3), animation: { ...original.animation } }
+    const updated = [...current.slice(0, index + 1), duplicate, ...current.slice(index + 1)]
+    shapesRef.current = updated
+    setShapes(updated)
+    selectedIdRef.current = duplicate.id
+    setSelectedId(duplicate.id)
+  }, [])
+
+  const removeShape = useCallback((id: string) => {
+    const removed = shapesRef.current.find((shape) => shape.id === id)
+    const next = shapesRef.current.filter((shape) => shape.id !== id)
+    shapesRef.current = next
+    setShapes(next)
+    if (selectedIdRef.current === id) {
+      selectedIdRef.current = next.at(-1)?.id ?? null
+      setSelectedId(selectedIdRef.current)
+    }
+    if (removed?.assetId && !next.some((shape) => shape.assetId === removed.assetId)) releaseAsset(removed.assetId)
+  }, [releaseAsset])
+
+  const reorderShape = useCallback((id: string, direction: -1 | 1) => {
+    const current = shapesRef.current
+    const index = current.findIndex((shape) => shape.id === id)
+    const target = index + direction
+    if (index < 0 || target < 0 || target >= current.length) return
+    const next = [...current]
+    ;[next[index], next[target]] = [next[target], next[index]]
+    shapesRef.current = next
+    setShapes(next)
+  }, [])
+
+  return { shapes, assets, assetUrls, selectedId, addShape, updateShape, importMedia, selectShape, duplicateShape, removeShape, reorderShape }
+}
+
+function inferMimeType(fileName: string) {
+  const extension = fileName.split('.').pop()?.toLowerCase()
+  const types: Record<string, string> = {
+    png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp',
+    gif: 'image/gif', mp4: 'video/mp4', webm: 'video/webm',
+  }
+  return extension ? types[extension] ?? 'application/octet-stream' : 'application/octet-stream'
+}

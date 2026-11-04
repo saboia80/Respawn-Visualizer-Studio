@@ -1,8 +1,4 @@
-import type { RefObject } from 'react'
-
 type TransportControlsProps = {
-  audioRef: RefObject<HTMLAudioElement | null>
-  audioUrl: string
   playing: boolean
   time: number
   duration: number
@@ -12,9 +8,6 @@ type TransportControlsProps = {
   onSeek: (time: number) => void
   onToggleMute: () => void
   onVolumeChange: (volume: number) => void
-  onLoadedMetadata: (duration: number) => void
-  onTimeUpdate: (time: number) => void
-  onEnded: () => void
 }
 
 function formatTime(seconds: number) {
@@ -22,8 +15,6 @@ function formatTime(seconds: number) {
 }
 
 export default function TransportControls({
-  audioRef,
-  audioUrl,
   playing,
   time,
   duration,
@@ -33,13 +24,9 @@ export default function TransportControls({
   onSeek,
   onToggleMute,
   onVolumeChange,
-  onLoadedMetadata,
-  onTimeUpdate,
-  onEnded,
 }: TransportControlsProps) {
   return (
-    <>
-      <div className="transport">
+    <div className="transport">
         <button onClick={onTogglePlay}>{playing ? '❚❚' : '▶'}</button>
         <span>{formatTime(time)} / {formatTime(duration)}</span>
         <input
@@ -66,14 +53,6 @@ export default function TransportControls({
           onChange={(event) => onVolumeChange(Number(event.target.value))}
           aria-label="Volume"
         />
-      </div>
-      <audio
-        ref={audioRef}
-        src={audioUrl}
-        onLoadedMetadata={(event) => onLoadedMetadata(event.currentTarget.duration)}
-        onTimeUpdate={(event) => onTimeUpdate(event.currentTarget.currentTime)}
-        onEnded={onEnded}
-      />
-    </>
+    </div>
   )
 }

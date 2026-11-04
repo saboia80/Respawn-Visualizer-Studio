@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
 import AppShell from './components/AppShell'
 import type { AssetKind } from './components/ProjectAssetsPanel'
@@ -14,6 +14,9 @@ import type { RingPalette } from './scenes/ThreeSceneParts'
 import type { TerrainPalette } from './scenes/NeonTerrain'
 import ThreeControlsPanel from './scenes/ThreeControlsPanel'
 import SceneModeSwitch from './scenes/SceneModeSwitch'
+import useMediaShapes from './useMediaShapes'
+import { drawMediaShapesToCanvas } from './mediaShapes'
+import MediaShapesEditor, { MediaShapesStage } from './components/MediaShapesEditor'
 
 function readVisualizerFrequencyData(analyser: AnalyserNode, array: Uint8Array<ArrayBuffer>, audioReactive: boolean, symmetry: boolean) {
   analyser.getByteFrequencyData(array)
@@ -50,6 +53,16 @@ function App() {
   const [muted, setMuted] = useState(false)
   const [analyserReady, setAnalyserReady] = useState(false)
   const [notice, setNotice] = useState('Pronto para criar')
+  const [mediaShapesError, setMediaShapesError] = useState('')
+  const reportMediaError = useCallback((message: string) => {
+    setNotice(message)
+    setMediaShapesError(message)
+  }, [])
+  const mediaShapes = useMediaShapes(reportMediaError)
+  const importMediaShape = useCallback((file: File) => {
+    setMediaShapesError('')
+    void mediaShapes.importMedia(file)
+  }, [mediaShapes.importMedia])
 
   const [color, setColor] = useState('#6d35ff')
   const [rainbow, setRainbow] = useState(false)
@@ -444,11 +457,54 @@ function App() {
   }
 
   const exportPreview = () => {
-    const link = document.createElement('a')
-    link.href = canvasRef.current?.toDataURL('image/png') ?? ''
-    link.download = 'respawn-visualizer-preview.png'
-    link.click()
-    setNotice('Preview exportado como PNG')
+    const stage = stageRef.current
+    const visualizer = canvasRef.current
+    if (!stage || !visualizer) {
+      setNotice('Não foi possível exportar: preview indisponível')
+      return
+    }
+    const output = document.createElement('canvas')
+    output.width = visualizer.width || stage.clientWidth
+    output.height = visualizer.height || stage.clientHeight
+    const context = output.getContext('2d')
+    if (!context || !output.width || !output.height || !stage.clientWidth || !stage.clientHeight) {
+      setNotice('Não foi possível preparar a imagem para exportação')
+      return
+    }
+    try {
+      context.fillStyle = '#080a12'
+      context.fillRect(0, 0, output.width, output.height)
+      const background = stage.querySelector<HTMLImageElement | HTMLVideoElement>(':scope > img:not(.logo), :scope > video')
+      if (background && (background instanceof HTMLImageElement ? background.complete && background.naturalWidth > 0 : background.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA)) {
+        const sourceWidth = background instanceof HTMLVideoElement ? background.videoWidth : background.naturalWidth
+        const sourceHeight = background instanceof HTMLVideoElement ? background.videoHeight : background.naturalHeight
+        const scale = Math.max(output.width / sourceWidth, output.height / sourceHeight)
+        const drawWidth = sourceWidth * scale
+        const drawHeight = sourceHeight * scale
+        context.drawImage(background, (output.width - drawWidth) / 2, (output.height - drawHeight) / 2, drawWidth, drawHeight)
+      }
+      const tint = context.createLinearGradient(0, 0, output.width, output.height)
+      tint.addColorStop(0, '#09001699')
+      tint.addColorStop(1, '#1d004522')
+      context.fillStyle = tint
+      context.fillRect(0, 0, output.width, output.height)
+      context.drawImage(visualizer, 0, 0, output.width, output.height)
+      const logo = stage.querySelector<HTMLImageElement>('.logo')
+      if (logo?.complete && logo.naturalWidth > 0) {
+        const logoWidth = output.width * 150 / stage.clientWidth
+        const logoHeight = logoWidth * logo.naturalHeight / logo.naturalWidth
+        context.drawImage(logo, (output.width - logoWidth) / 2, output.height * 0.43 - logoHeight / 2, logoWidth, logoHeight)
+      }
+      drawMediaShapesToCanvas(context, stage, mediaShapes.shapes, output.width, output.height)
+      const link = document.createElement('a')
+      link.href = output.toDataURL('image/png')
+      link.download = 'respawn-visualizer-preview.png'
+      link.click()
+      setNotice('Preview exportado como PNG; GIFs e vídeos são capturados no frame atual')
+    } catch (error) {
+      console.error('Falha ao exportar o preview com Media Shapes:', error)
+      setNotice('Não foi possível exportar o preview. Verifique se os arquivos de mídia ainda estão disponíveis.')
+    }
   }
 
   return (
@@ -458,6 +514,7 @@ function App() {
       canvasRef={canvasRef}
       audioUrl={audioUrl}
       audioName={fileName}
+      analyser={analyserRef.current}
       backgroundUrl={backgroundUrl}
       backgroundName={backgroundName}
       backgroundType={backgroundType}
@@ -473,6 +530,48 @@ function App() {
       genre={genre}
       effects={effects}
       notice={notice}
+      mediaShapesQuickActions={null}
+      onSelectMediaShape={mediaShapes.selectShape}
+      mediaShapesOverlay={(active) => (
+        <MediaShapesStage
+          active={active}
+          shapes={mediaShapes.shapes}
+          assets={mediaShapes.assets}
+          assetUrls={mediaShapes.assetUrls}
+          selectedId={mediaShapes.selectedId}
+          analyser={analyserRef.current}
+          playing={playing}
+          time={time}
+          onSelect={mediaShapes.selectShape}
+          onAdd={mediaShapes.addShape}
+          onImport={importMediaShape}
+          onUpdate={mediaShapes.updateShape}
+          onDuplicate={mediaShapes.duplicateShape}
+          onRemove={mediaShapes.removeShape}
+          onReorder={mediaShapes.reorderShape}
+          error={mediaShapesError}
+        />
+      )}
+      mediaShapesPanel={(
+        <MediaShapesEditor
+          active
+          shapes={mediaShapes.shapes}
+          assets={mediaShapes.assets}
+          assetUrls={mediaShapes.assetUrls}
+          selectedId={mediaShapes.selectedId}
+          analyser={analyserRef.current}
+          playing={playing}
+          time={time}
+          onSelect={mediaShapes.selectShape}
+          onAdd={mediaShapes.addShape}
+          onImport={importMediaShape}
+          onUpdate={mediaShapes.updateShape}
+          onDuplicate={mediaShapes.duplicateShape}
+          onRemove={mediaShapes.removeShape}
+          onReorder={mediaShapes.reorderShape}
+          error={mediaShapesError}
+        />
+      )}
       sceneOverlay={analyserReady && analyserRef.current
         ? (
           <div className="three-scene-layer">

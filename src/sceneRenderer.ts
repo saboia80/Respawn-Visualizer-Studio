@@ -37,7 +37,22 @@ export function renderScene(
     const level = effects.audio ? energy(data, layer.audioBand) * layer.sensitivity : 0
     const glow = effects.glow
     if (layer.type === 'circular-spectrum') {
-      drawCircle(ctx, layer, level, data, width, height, effects.symmetry, glow)
+      drawCircularSpectrum(ctx, {
+        data,
+        width,
+        height,
+        x: layer.position.x,
+        y: layer.position.y,
+        size: layer.size.width,
+        count: layer.animationSettings.count ?? 64,
+        color: layer.color,
+        opacity: layer.opacity,
+        sensitivity: layer.sensitivity,
+        symmetry: effects.symmetry,
+        glow,
+        level,
+        thickness: Math.max(1.5, width * 0.003),
+      })
     }
     if (layer.type === 'spectrum-bars') {
       drawBars(ctx, layer, level, data, width, height, effects.symmetry, glow)
@@ -59,23 +74,41 @@ function style(ctx: CanvasRenderingContext2D, layer: SceneLayer, glow: boolean, 
   ctx.shadowBlur = glow ? blur : 0
 }
 
-function drawCircle(
-  ctx: CanvasRenderingContext2D,
-  layer: SceneLayer,
-  level: number,
-  data: Uint8Array,
-  width: number,
-  height: number,
-  symmetry: boolean,
-  glow: boolean,
-) {
-  const x = width * layer.position.x / 100
-  const y = height * layer.position.y / 100
-  const radius = Math.min(width, height) * layer.size.width / 220
-  const count = layer.animationSettings.count ?? 64
-  const [bandStart, bandEnd] = frequencyRange(layer.audioBand, data.length)
-  style(ctx, layer, glow, 18 + level * 30)
-  ctx.lineWidth = Math.max(1.5, width * 0.003)
+type CircularSpectrumOptions = {
+  data: Uint8Array
+  width: number
+  height: number
+  x: number
+  y: number
+  size: number
+  count: number
+  color: string
+  opacity: number
+  sensitivity: number
+  symmetry: boolean
+  glow: boolean
+  level: number
+  thickness: number
+  geometryScale?: number
+}
+
+export function drawCircularSpectrum(ctx: CanvasRenderingContext2D, options: CircularSpectrumOptions) {
+  const {
+    data, width, height, x: xPercent, y: yPercent, size, count,
+    color, opacity, sensitivity, symmetry, glow, level, thickness, geometryScale = 1,
+  } = options
+  const x = width * xPercent / 100
+  const y = height * yPercent / 100
+  const radius = Math.min(width, height) * size / 220
+  const [bandStart, bandEnd] = frequencyRange('all', data.length)
+
+  ctx.save()
+  ctx.strokeStyle = color === 'rainbow' ? `hsl(${(performance.now() / 18) % 360} 100% 62%)` : color
+  ctx.fillStyle = ctx.strokeStyle
+  ctx.globalAlpha = opacity
+  ctx.shadowColor = ctx.strokeStyle
+  ctx.shadowBlur = glow ? (18 + level * 30) * geometryScale : 0
+  ctx.lineWidth = thickness * geometryScale
   ctx.beginPath()
   ctx.arc(x, y, radius, 0, Math.PI * 2)
   ctx.stroke()
@@ -83,15 +116,15 @@ function drawCircle(
     const position = index / count
     const normalizedFrequency = symmetry ? Math.min(position * 2, (1 - position) * 2) : position
     const bin = Math.min(bandEnd - 1, bandStart + Math.floor(normalizedFrequency * (bandEnd - bandStart)))
-    const value = data[bin] / 255
-    const angle = index / count * Math.PI * 2
-    const barLength = 6 + value * (24 + layer.sensitivity * 46)
+    const value = data.length ? data[bin] / 255 : 0
+    const angle = index / count * Math.PI * 2 - (symmetry ? Math.PI / 2 : 0)
+    const barLength = (6 + value * (24 + sensitivity * 46)) * geometryScale
     ctx.beginPath()
     ctx.moveTo(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius)
     ctx.lineTo(x + Math.cos(angle) * (radius + barLength), y + Math.sin(angle) * (radius + barLength))
     ctx.stroke()
   }
-  ctx.globalAlpha = 1
+  ctx.restore()
 }
 
 function drawBars(
