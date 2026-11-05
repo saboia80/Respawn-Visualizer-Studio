@@ -9,6 +9,8 @@ type Props = {
   mode3D: boolean
   mode: Scene3DMode
   formation: ParticleFormation
+  positionX: number
+  positionY: number
   count: number
   speed: number
   depth: number
@@ -55,6 +57,8 @@ type Props = {
   onAddElement: (type: LayerType) => void
   onRemoveElement: (id: string) => void
   onModeChange: (value: Scene3DMode) => void
+  onPositionX: (value: number) => void
+  onPositionY: (value: number) => void
   onFormation: (value: ParticleFormation) => void
   onCount: (value: number) => void
   onSpeed: (value: number) => void
@@ -104,6 +108,8 @@ export default function ThreeControlsPanel({
   mode3D,
   mode,
   formation,
+  positionX,
+  positionY,
   count,
   speed,
   depth,
@@ -147,6 +153,8 @@ export default function ThreeControlsPanel({
   onAddElement,
   onRemoveElement,
   onModeChange,
+  onPositionX,
+  onPositionY,
   onFormation,
   onCount,
   onSpeed,
@@ -193,6 +201,41 @@ export default function ThreeControlsPanel({
       className={mode3D ? 'three-controls' : 'three-controls two-d-elements-panel'}
       aria-label={mode3D ? 'Controles das cenas 3D' : 'Elementos 2D'}
     >
+      {mode3D && (
+        <section className="three-control-section selected">
+          <h2 className="three-controls-title">MODEL POSITION</h2>
+          <label>
+            Position X
+            <input
+              type="range"
+              min="0"
+              max="100"
+              value={positionX}
+              onChange={(event) => onPositionX(Number(event.target.value))}
+            />
+          </label>
+          <label>
+            Position Y
+            <input
+              type="range"
+              min="0"
+              max="100"
+              value={positionY}
+              onChange={(event) => onPositionY(Number(event.target.value))}
+            />
+          </label>
+          <button
+            className="three-position-reset"
+            type="button"
+            onClick={() => {
+              onPositionX(50)
+              onPositionY(50)
+            }}
+          >
+            Reset position
+          </button>
+        </section>
+      )}
       {!mode3D && (
         <>
           <section className="three-control-section selected">

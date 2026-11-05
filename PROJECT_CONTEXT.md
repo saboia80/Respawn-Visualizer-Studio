@@ -18,6 +18,7 @@ Desenvolver uma aplicação web para criar vídeos musicais com visualizadores d
 
 ## Estado atual da arquitetura 3D
 - Cena Neon Equalizer Rings 3D integrada ao preview.
+- Os visualizers 3D podem ser reposicionados no preview por controles Position X e Position Y, com posição central (50/50) como padrão e botão para restaurar essa posição; o movimento é aplicado ao grupo 3D, sem deslocar o canvas nem o fundo.
 - Cena Particle Dance 3D com formaÃ§Ãµes Galaxy, Sphere, Wave e Vortex; Vortex usa um funil de partÃ­culas reativo ao Ã¡udio, com paletas, sensibilidade, intensidade do funil, tamanho e nitidez ajustÃ¡veis.
 - FormaÃ§Ã£o Wave com oceano de partÃ­culas reativo ao Ã¡udio e controles de paleta, sensibilidade, intensidade das ondas, tamanho e nitidez.
 - Galaxy, Sphere e Wave permanecem preparados na cena; a seleção alterna visibilidade e animação para evitar reconstruir buffers durante a troca de formação.
@@ -44,6 +45,7 @@ Estilo cyberpunk/synthwave, com cores neon azul, rosa e roxo.
 
 ## Neon Terrain 3D
 - Terreno synthwave com montanhas laterais, sol retrô e poeira estelar reativos ao áudio.
+- Quando há uma imagem ou vídeo de fundo carregado, o Neon Terrain mantém o fundo do Canvas 3D transparente para exibir a mídia atrás do terreno.
 - Ajustes de paleta, nitidez da poeira, altura das montanhas, sensibilidade do áudio, velocidade de deslocamento e visibilidade da poeira.
 
 ## Funcionalidades da versão 1
@@ -63,6 +65,9 @@ Estilo cyberpunk/synthwave, com cores neon azul, rosa e roxo.
 - Scene Asset pode reagir ao áudio com intensidade configurável; o fundo pulsa em escala, brilho e saturação usando o sinal suavizado do analisador já existente.
 - O preview da rota Elements usa o mesmo Concert Stage e compartilha as configurações de efeitos, anel e reatividade do Scene Asset com Concept Art; as Media Shapes permanecem editáveis sobre o visualizer.
 - O preview do Concept Stage possui controle para entrar em tela cheia, que some enquanto o preview está ampliado; a saída é feita pela tecla Esc.
+- Create, Concept Art e Elements compartilham os mesmos elementos 2D, cena 3D e estado de ativação. Apenas o preview da rota ativa é montado e os loops de desenho são reconectados ao palco ao navegar; as rotas reutilizam o componente de preview com palco 16:9, ações, tela cheia e transporte compartilhados.
+- O zoom de arraste do preview transforma a composição visual como um conjunto, mantendo background e moldura fixos; no Concept Art, usa o centro do anel reativo como ponto de origem quando ele está ativo.
+- O canvas de efeitos do Concert Stage permanece visível e em primeiro plano sobre o visualizer 3D; as regras de visibilidade do canvas 2D padrão não ocultam Ring composition, lasers, smoke, beat flashes ou stage fire.
 - A tela de preview do Create permanece montada, embora oculta durante o Concept Art, para preservar os canvases e efeitos 2D ao navegar; o áudio também permanece conectado ao `MediaElementAudioSourceNode`.
 
 ## Navegação

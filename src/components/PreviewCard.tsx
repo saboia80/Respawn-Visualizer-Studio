@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode, RefObject } from 'react'
 import ConcertStageCanvas from './ConcertStageCanvas'
 import type { ConcertStageSettings } from './ConcertStageCanvas'
@@ -7,6 +7,7 @@ import TransportControls from './TransportControls'
 type PreviewCardProps = {
   stageRef: RefObject<HTMLDivElement | null>
   canvasRef: RefObject<HTMLCanvasElement | null>
+  onPreviewTargetMounted: () => void
   backgroundUrl: string
   backgroundType: 'image' | 'video' | ''
   logoUrl: string
@@ -16,9 +17,12 @@ type PreviewCardProps = {
   volume: number
   muted: boolean
   analyser: AnalyserNode | null
+  scene3DActive?: boolean
   sceneOverlay: ReactNode
   concertStageSettings: ConcertStageSettings
   visualizerMode: 'standard' | 'concert-stage'
+  active?: boolean
+  onSignalLevel?: (level: number) => void
   mediaShapesOverlay: ReactNode
   onDeselectMediaShape: () => void
   threeControls: ReactNode
@@ -33,6 +37,7 @@ type PreviewCardProps = {
 export default function PreviewCard({
   stageRef,
   canvasRef,
+  onPreviewTargetMounted,
   backgroundUrl,
   backgroundType,
   logoUrl,
@@ -42,9 +47,12 @@ export default function PreviewCard({
   volume,
   muted,
   analyser,
+  scene3DActive = false,
   sceneOverlay,
   concertStageSettings,
   visualizerMode,
+  active = true,
+  onSignalLevel,
   mediaShapesOverlay,
   onDeselectMediaShape,
   threeControls,
@@ -59,14 +67,39 @@ export default function PreviewCard({
   const zoom2D = useRef(1)
   const zoomDrag = useRef<{ pointerId: number; y: number } | null>(null)
   const [signalLevel, setSignalLevel] = useState(0)
+  const [isFullscreen, setIsFullscreen] = useState(false)
+  const [fullscreenError, setFullscreenError] = useState('')
   const isConcertStage = visualizerMode === 'concert-stage'
   const sceneReactiveEnergy = concertStageSettings.sceneAudioReactive && backgroundUrl && playing && analyser
     ? Math.min(1, signalLevel * concertStageSettings.sceneReactivity / 50)
     : 0
 
+  useEffect(() => {
+    onPreviewTargetMounted()
+  }, [onPreviewTargetMounted])
+
+  useEffect(() => {
+    const syncFullscreen = () => setIsFullscreen(document.fullscreenElement === fullscreenRef.current)
+    document.addEventListener('fullscreenchange', syncFullscreen)
+    return () => document.removeEventListener('fullscreenchange', syncFullscreen)
+  }, [])
+
   const toggleFullscreen = async () => {
-    if (!document.fullscreenElement) await fullscreenRef.current?.requestFullscreen()
-    else await document.exitFullscreen()
+    const screen = fullscreenRef.current
+    if (!screen) return
+    setFullscreenError('')
+    try {
+      if (document.fullscreenElement === screen) await document.exitFullscreen()
+      else await screen.requestFullscreen()
+    } catch (error) {
+      console.error('Não foi possível alternar para tela cheia:', error)
+      setFullscreenError('Não foi possível abrir a tela cheia.')
+    }
+  }
+
+  const updateSignalLevel = (level: number) => {
+    setSignalLevel(level)
+    onSignalLevel?.(level)
   }
 
   return (
@@ -77,7 +110,7 @@ export default function PreviewCard({
           {sceneModeSwitch}
           <button>Fit⌄</button>
           <button onClick={onExport}>▣</button>
-          <button onClick={toggleFullscreen}>⤢</button>
+          {!isFullscreen && <button onClick={toggleFullscreen} aria-label="Enter fullscreen" title="Enter fullscreen">⤢</button>}
         </div>
       </div>
       <div className={threeControls ? 'preview-workspace has-3d-controls' : 'preview-workspace'}>
@@ -87,12 +120,21 @@ export default function PreviewCard({
             ref={stageRef}
             className="preview-stage"
             data-visualizer={visualizerMode}
+            data-scene3d={scene3DActive ? 'on' : 'off'}
             data-scene-reactive={concertStageSettings.sceneAudioReactive ? 'on' : 'off'}
-            style={isConcertStage ? {
-              '--scene-reactive-scale': 1 + sceneReactiveEnergy * 0.06,
-              '--scene-reactive-brightness': 1 + sceneReactiveEnergy * 0.35,
-              '--scene-reactive-saturation': 1 + sceneReactiveEnergy * 0.2,
-            } as CSSProperties : undefined}
+            style={{
+              '--preview-zoom-origin-x': isConcertStage && concertStageSettings.composition.ringEnabled
+                ? `${concertStageSettings.composition.ringX}%`
+                : '50%',
+              '--preview-zoom-origin-y': isConcertStage && concertStageSettings.composition.ringEnabled
+                ? `${concertStageSettings.composition.ringY}%`
+                : '50%',
+              ...(isConcertStage ? {
+                '--scene-reactive-scale': 1 + sceneReactiveEnergy * 0.06,
+                '--scene-reactive-brightness': 1 + sceneReactiveEnergy * 0.35,
+                '--scene-reactive-saturation': 1 + sceneReactiveEnergy * 0.2,
+              } : {}),
+            } as CSSProperties}
             tabIndex={0}
             onContextMenu={(event) => event.preventDefault()}
             onKeyDown={(event) => {
@@ -114,7 +156,7 @@ export default function PreviewCard({
             onPointerMove={(event) => {
               const drag = zoomDrag.current
               if (!drag || drag.pointerId !== event.pointerId) return
-              zoom2D.current = Math.min(3, Math.max(0.5, zoom2D.current * Math.exp((drag.y - event.clientY) * 0.008)))
+              zoom2D.current = Math.min(3, Math.max(0.65, zoom2D.current * Math.exp((drag.y - event.clientY) * 0.008)))
               drag.y = event.clientY
               event.currentTarget.style.setProperty('--preview-zoom-2d', String(zoom2D.current))
             }}
@@ -127,21 +169,27 @@ export default function PreviewCard({
             {backgroundType === 'video' && <video src={backgroundUrl} autoPlay muted loop playsInline />}
             {backgroundType === 'image' && <img src={backgroundUrl} alt="Background" />}
             <div className={isConcertStage ? 'concept-vignette' : 'preview-tint'} />
-            <canvas ref={canvasRef} hidden={isConcertStage} />
-            {!isConcertStage && logoUrl && <img className="logo" src={logoUrl} alt="Logo" />}
-            {isConcertStage ? (
-              <ConcertStageCanvas
-                active
-                analyser={analyser}
-                playing={playing}
-                sensitivity={concertStageSettings.sensitivity}
-                intensity={concertStageSettings.intensity}
-                effects={concertStageSettings.effects}
-                composition={concertStageSettings.composition}
-                onSignalLevel={setSignalLevel}
-              />
-            ) : sceneOverlay}
-            {mediaShapesOverlay}
+            <div className="preview-zoom-content">
+              <canvas ref={canvasRef} className="scene-visualizer-canvas" />
+              {!isConcertStage && logoUrl && <img className="logo" src={logoUrl} alt="Logo" />}
+              {isConcertStage ? (
+                <>
+                  <ConcertStageCanvas
+                    active={active}
+                    analyser={analyser}
+                    playing={playing}
+                    sensitivity={concertStageSettings.sensitivity}
+                    intensity={concertStageSettings.intensity}
+                    effects={concertStageSettings.effects}
+                    composition={concertStageSettings.composition}
+                    onSignalLevel={updateSignalLevel}
+                  />
+                  {sceneOverlay}
+                </>
+              ) : sceneOverlay}
+              {fullscreenError && <span className="concept-fullscreen-error" role="status">{fullscreenError}</span>}
+              {mediaShapesOverlay}
+            </div>
           </div>
         </div>
       </div>

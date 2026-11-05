@@ -1,28 +1,39 @@
-import { useEffect, useRef, useState } from 'react'
-import type { ChangeEvent, CSSProperties, ReactNode } from 'react'
+import { useState } from 'react'
+import type { ChangeEvent, ReactNode } from 'react'
 import type { AppShellProps } from './AppShell'
-import ConcertStageCanvas from './ConcertStageCanvas'
+import PreviewCard from './PreviewCard'
 import type { ConcertStageSettings, ConcertEffects, ConcertEffectSettings, ConcertSmokeSide } from './ConcertStageCanvas'
 import '../conceptArt.css'
 
 type Props = Pick<
   AppShellProps,
-  | 'audioUrl'
-  | 'audioName'
+  | 'duration'
+  | 'stageRef'
+  | 'canvasRef'
+  | 'onPreviewTargetMounted'
+  | 'logoUrl'
   | 'backgroundUrl'
   | 'backgroundName'
   | 'backgroundType'
+  | 'muted'
   | 'playing'
   | 'time'
-  | 'duration'
+  | 'volume'
   | 'analyser'
+  | 'onExportPreview'
   | 'onTogglePlay'
   | 'onSeek'
+  | 'onToggleMute'
+  | 'onVolumeChange'
   | 'onImportAsset'
   | 'onRemoveAsset'
 > & {
   active: boolean
-  onDeselectMediaShape: () => void
+  scene3DActive: boolean
+  sceneOverlay: ReactNode
+  threeControls: ReactNode
+  sceneModeSwitch: ReactNode
+  onSelectMediaShape: (id: string | null) => void
   mediaShapesOverlay: ReactNode
   mediaShapesQuickActions: ReactNode
   concertStageSettings: ConcertStageSettings
@@ -38,54 +49,38 @@ const effectLabels = {
 
 export default function ConceptArtMode({
   active,
-  audioUrl,
-  audioName,
+  scene3DActive,
+  sceneOverlay,
+  threeControls,
+  sceneModeSwitch,
   backgroundUrl,
   backgroundName,
   backgroundType,
+  stageRef,
+  canvasRef,
+  onPreviewTargetMounted,
+  logoUrl,
   playing,
   time,
   duration,
+  volume,
+  muted,
   analyser,
   onTogglePlay,
   onSeek,
+  onToggleMute,
+  onVolumeChange,
+  onExportPreview,
   onImportAsset,
   onRemoveAsset,
   mediaShapesOverlay,
   mediaShapesQuickActions,
-  onDeselectMediaShape,
+  onSelectMediaShape,
   concertStageSettings,
   onConcertStageSettingsChange,
 }: Props) {
-  const stageRef = useRef<HTMLDivElement>(null)
-  const fullscreenRef = useRef<HTMLDivElement>(null)
   const [signalLevel, setSignalLevel] = useState(0)
-  const [isFullscreen, setIsFullscreen] = useState(false)
-  const [fullscreenError, setFullscreenError] = useState('')
-  const importAudio = (event: ChangeEvent<HTMLInputElement>) => onImportAsset(event, 'audio')
   const importScene = (event: ChangeEvent<HTMLInputElement>) => onImportAsset(event, 'background')
-  const sceneReactiveEnergy = concertStageSettings.sceneAudioReactive && backgroundUrl && playing && analyser
-    ? Math.min(1, signalLevel * concertStageSettings.sceneReactivity / 50)
-    : 0
-
-  useEffect(() => {
-    const syncFullscreen = () => setIsFullscreen(document.fullscreenElement === fullscreenRef.current)
-    document.addEventListener('fullscreenchange', syncFullscreen)
-    return () => document.removeEventListener('fullscreenchange', syncFullscreen)
-  }, [])
-
-  const toggleFullscreen = async () => {
-    const screen = fullscreenRef.current
-    if (!screen) return
-    setFullscreenError('')
-    try {
-      if (document.fullscreenElement === screen) await document.exitFullscreen()
-      else await screen.requestFullscreen()
-    } catch (error) {
-      console.error('Não foi possível alternar para tela cheia:', error)
-      setFullscreenError('Não foi possível abrir a tela cheia.')
-    }
-  }
 
   const updateEffect = (name: keyof ConcertEffects, settings: Partial<ConcertEffectSettings>) => {
     onConcertStageSettingsChange({
@@ -179,69 +174,43 @@ export default function ConceptArtMode({
         </aside>
 
         <div className="concept-preview">
-          <div className="concept-stage-screen" ref={fullscreenRef}>
-            <div
-              className="concept-stage"
-              ref={stageRef}
-              data-scene-reactive={concertStageSettings.sceneAudioReactive ? 'on' : 'off'}
-              style={{
-                '--scene-reactive-scale': 1 + sceneReactiveEnergy * 0.06,
-                '--scene-reactive-brightness': 1 + sceneReactiveEnergy * 0.35,
-                '--scene-reactive-saturation': 1 + sceneReactiveEnergy * 0.2,
-              } as CSSProperties}
-              tabIndex={0}
-              onKeyDown={(event) => {
-                if (event.code !== 'Space' || event.repeat || event.target !== event.currentTarget) return
-                if (event.currentTarget.querySelector('.media-shape-object.selected')) return
-                event.preventDefault()
-                onTogglePlay()
-              }}
-              onPointerDown={(event) => {
-                if (!(event.target instanceof Element) || !event.target.closest('.media-shape-object')) {
-                  onDeselectMediaShape()
-                  event.currentTarget.focus({ preventScroll: true })
-                }
-              }}
-            >
-              {backgroundUrl && backgroundType === 'video'
-                ? <video className="concept-stage-background" src={backgroundUrl} muted autoPlay loop playsInline />
-                : backgroundUrl && <img className="concept-stage-background" src={backgroundUrl} alt={backgroundName || 'Concert stage background'} />}
-              <div className="concept-vignette" />
-              {mediaShapesOverlay}
-              <ConcertStageCanvas
-                active={active}
-                analyser={analyser}
-                playing={playing}
-                sensitivity={concertStageSettings.sensitivity}
-                intensity={concertStageSettings.intensity}
-                effects={concertStageSettings.effects}
-                composition={concertStageSettings.composition}
-                onSignalLevel={setSignalLevel}
-              />
-              {!isFullscreen && (
-                <button
-                  className="concept-fullscreen-button"
-                  type="button"
-                  onClick={toggleFullscreen}
-                  aria-label="Enter fullscreen"
-                  title="Enter fullscreen"
-                >
-                  ⤢
-                </button>
-              )}
-              {fullscreenError && <span className="concept-fullscreen-error" role="status">{fullscreenError}</span>}
-              <div className="concept-hud">
-                <span className={playing && analyser ? 'signal-live' : ''}><i /> {playing && analyser ? 'LIVE INPUT' : 'WAITING FOR AUDIO'}</span>
-                <span>SIGNAL {playing && analyser ? `${Math.round(signalLevel * 100)}%` : '—'}</span>
-              </div>
-            </div>
-          </div>
-          <div className="concept-transport">
-            <div><b>{audioName || 'Nenhum áudio carregado'}</b><small>Audio input / local preview</small></div>
-            <button className="concept-play" type="button" onClick={onTogglePlay} disabled={!audioUrl} aria-label={playing ? 'Pause audio' : 'Play audio'}>{playing ? 'Ⅱ' : '▶'}</button>
-            <input type="range" min="0" max={duration || 0} value={time} onChange={(event) => onSeek(Number(event.target.value))} aria-label="Audio position" />
-            <span>{format(time)} / {format(duration)}</span>
-          </div>
+          {active && <PreviewCard
+            stageRef={stageRef}
+            canvasRef={canvasRef}
+            onPreviewTargetMounted={onPreviewTargetMounted}
+            backgroundUrl={backgroundUrl}
+            backgroundType={backgroundType}
+            logoUrl={logoUrl}
+            playing={playing}
+            time={time}
+            duration={duration}
+            volume={volume}
+            muted={muted}
+            analyser={analyser}
+            scene3DActive={scene3DActive}
+            sceneOverlay={
+              <>
+                {sceneOverlay}
+                <div className="concept-hud">
+                  <span className={playing && analyser ? 'signal-live' : ''}><i /> {playing && analyser ? 'LIVE INPUT' : 'WAITING FOR AUDIO'}</span>
+                  <span>SIGNAL {playing && analyser ? `${Math.round(signalLevel * 100)}%` : '—'}</span>
+                </div>
+              </>
+            }
+            concertStageSettings={concertStageSettings}
+            visualizerMode="concert-stage"
+            active={active}
+            onSignalLevel={setSignalLevel}
+            mediaShapesOverlay={mediaShapesOverlay}
+            onDeselectMediaShape={() => onSelectMediaShape(null)}
+            threeControls={threeControls}
+            sceneModeSwitch={sceneModeSwitch}
+            onExport={onExportPreview}
+            onTogglePlay={onTogglePlay}
+            onSeek={onSeek}
+            onToggleMute={onToggleMute}
+            onVolumeChange={onVolumeChange}
+          />}
           <div className="concept-tip">✦ <b>Tip</b> Load a track to drive the stage effects. Audio analysis and rendering stay local in your browser.</div>
         </div>
 
@@ -328,8 +297,4 @@ function Control({
       <input type="range" min={min} max={max} step={step} value={value} onChange={(event) => onChange(Number(event.target.value))} />
     </label>
   )
-}
-
-function format(value: number) {
-  return `${Math.floor(value / 60)}:${String(Math.floor(value % 60)).padStart(2, '0')}`
 }

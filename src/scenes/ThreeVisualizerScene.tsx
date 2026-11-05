@@ -1,5 +1,6 @@
 import { Canvas, useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
+import type { ReactNode } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from '@react-three/drei'
 import { NeonEqualizerRings } from './ThreeSceneParts'
@@ -12,6 +13,8 @@ import type { Scene3DMode } from './scene3DTypes'
 type Props = {
   active: boolean
   mode: Scene3DMode
+  positionX: number
+  positionY: number
   formation: ParticleFormation
   analyser: AnalyserNode
   color: string
@@ -64,6 +67,44 @@ type Props = {
   sphereCrispness: number
   sphereRingsVisible: boolean
   audioReactive: boolean
+  transparentBackground?: boolean
+}
+
+function ScenePositionGroup({
+  positionX,
+  positionY,
+  target,
+  children,
+}: {
+  positionX: number
+  positionY: number
+  target: [number, number, number]
+  children: ReactNode
+}) {
+  const group = useRef<THREE.Group>(null)
+  const targetVector = useRef(new THREE.Vector3())
+  const forward = useRef(new THREE.Vector3())
+  const right = useRef(new THREE.Vector3())
+  const up = useRef(new THREE.Vector3())
+
+  useFrame(({ camera, size }) => {
+    if (!group.current || !(camera instanceof THREE.PerspectiveCamera)) return
+
+    targetVector.current.set(...target)
+    camera.getWorldDirection(forward.current)
+    right.current.crossVectors(forward.current, camera.up).normalize()
+    up.current.crossVectors(right.current, forward.current).normalize()
+
+    const distance = camera.position.distanceTo(targetVector.current)
+    const visibleHeight = 2 * distance * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)
+    const visibleWidth = visibleHeight * (size.width / size.height)
+    group.current.position
+      .copy(right.current)
+      .multiplyScalar(((positionX - 50) / 50) * visibleWidth / 2)
+      .addScaledVector(up.current, ((50 - positionY) / 50) * visibleHeight / 2)
+  })
+
+  return <group ref={group}>{children}</group>
 }
 
 function ScenePaletteColor({ color, rainbow }: { color: string; rainbow: boolean }) {
@@ -99,6 +140,8 @@ function ScenePaletteColor({ color, rainbow }: { color: string; rainbow: boolean
 export default function ThreeVisualizerScene({
   active,
   mode,
+  positionX,
+  positionY,
   formation,
   analyser,
   color,
@@ -151,6 +194,7 @@ export default function ThreeVisualizerScene({
   sphereCrispness,
   sphereRingsVisible,
   audioReactive,
+  transparentBackground = false,
 }: Props) {
   if (!active) return null
 
@@ -184,6 +228,11 @@ export default function ThreeVisualizerScene({
       : galaxyCamera || sphereCamera || vortexCamera || waveCamera
         ? 60
         : 45
+  const positionTarget: [number, number, number] = terrainCamera
+    ? [0, -2, -15]
+    : vortexCamera
+      ? [0, -1, 0]
+      : [0, 0, 0]
 
   return (
     <Canvas
@@ -195,23 +244,25 @@ export default function ThreeVisualizerScene({
       {mode === 'rings'
         ? (
           <>
-            <NeonEqualizerRings
-              key="neon-rings"
-              audioReactive={audioReactive}
-              analyser={analyser}
-              secondaryColor={secondaryColor}
-              particles={particles}
-              bloom={bloom}
-              cameraMovement={cameraMovement}
-              rainbow={rainbow}
-              palette={ringPalette}
-              sensitivity={ringSensitivity}
-              heightScale={ringHeightScale}
-              particleSize={ringParticleSize}
-              crispness={ringCrispness}
-              rotationSpeed={ringRotationSpeed}
-              visible={ringsVisible}
-            />
+            <ScenePositionGroup positionX={positionX} positionY={positionY} target={positionTarget}>
+              <NeonEqualizerRings
+                key="neon-rings"
+                audioReactive={audioReactive}
+                analyser={analyser}
+                secondaryColor={secondaryColor}
+                particles={particles}
+                bloom={bloom}
+                cameraMovement={cameraMovement}
+                rainbow={rainbow}
+                palette={ringPalette}
+                sensitivity={ringSensitivity}
+                heightScale={ringHeightScale}
+                particleSize={ringParticleSize}
+                crispness={ringCrispness}
+                rotationSpeed={ringRotationSpeed}
+                visible={ringsVisible}
+              />
+            </ScenePositionGroup>
             <OrbitControls
               makeDefault
               enablePan={false}
@@ -227,40 +278,42 @@ export default function ThreeVisualizerScene({
         : mode === 'particles'
           ? (
             <>
-              <ParticleDance3D
-                key="particle-dance"
-                analyser={analyser}
-                primaryColor={color}
-                secondaryColor={secondaryColor}
-                sensitivity={sensitivity}
-                formation={formation}
-                bloom={bloom}
-                cameraMovement={cameraMovement}
-                rainbow={rainbow}
-                particleCount={particleCount}
-                movementSpeed={movementSpeed}
-                depth={depth}
-                vortexPalette={vortexPalette}
-                vortexSensitivity={vortexSensitivity}
-                vortexFunnelStrength={vortexFunnelStrength}
-                vortexParticleSize={vortexParticleSize}
-                vortexCrispness={vortexCrispness}
-                vortexVisible={vortexVisible}
-                wavePalette={wavePalette}
-                waveSensitivity={waveSensitivity}
-                waveStrength={waveStrength}
-                waveParticleSize={waveParticleSize}
-                waveCrispness={waveCrispness}
-                waveVisible={waveVisible}
-                galaxySensitivity={galaxySensitivity}
-                spherePalette={spherePalette}
-                sphereSensitivity={sphereSensitivity}
-                sphereWaveStrength={sphereWaveStrength}
-                sphereParticleSize={sphereParticleSize}
-                sphereCrispness={sphereCrispness}
-                sphereRingsVisible={sphereRingsVisible}
-                audioReactive={audioReactive}
-              />
+              <ScenePositionGroup positionX={positionX} positionY={positionY} target={positionTarget}>
+                <ParticleDance3D
+                  key="particle-dance"
+                  analyser={analyser}
+                  primaryColor={color}
+                  secondaryColor={secondaryColor}
+                  sensitivity={sensitivity}
+                  formation={formation}
+                  bloom={bloom}
+                  cameraMovement={cameraMovement}
+                  rainbow={rainbow}
+                  particleCount={particleCount}
+                  movementSpeed={movementSpeed}
+                  depth={depth}
+                  vortexPalette={vortexPalette}
+                  vortexSensitivity={vortexSensitivity}
+                  vortexFunnelStrength={vortexFunnelStrength}
+                  vortexParticleSize={vortexParticleSize}
+                  vortexCrispness={vortexCrispness}
+                  vortexVisible={vortexVisible}
+                  wavePalette={wavePalette}
+                  waveSensitivity={waveSensitivity}
+                  waveStrength={waveStrength}
+                  waveParticleSize={waveParticleSize}
+                  waveCrispness={waveCrispness}
+                  waveVisible={waveVisible}
+                  galaxySensitivity={galaxySensitivity}
+                  spherePalette={spherePalette}
+                  sphereSensitivity={sphereSensitivity}
+                  sphereWaveStrength={sphereWaveStrength}
+                  sphereParticleSize={sphereParticleSize}
+                  sphereCrispness={sphereCrispness}
+                  sphereRingsVisible={sphereRingsVisible}
+                  audioReactive={audioReactive}
+                />
+              </ScenePositionGroup>
               {(vortexCamera || waveCamera || galaxyCamera || sphereCamera) && (
                 <OrbitControls
                   makeDefault
@@ -279,19 +332,22 @@ export default function ThreeVisualizerScene({
           : mode === 'terrain'
             ? (
               <>
-                <NeonTerrain
-                  key="neon-terrain"
-                  analyser={analyser}
-                  palette={terrainPalette}
-                  sensitivity={terrainSensitivity}
-                  heightScale={terrainHeight}
-                  speed={terrainSpeed}
-                  crispness={terrainCrispness}
-                  dustVisible={terrainDustVisible}
-                  bloom={bloom}
-                  rainbow={rainbow}
-                  audioReactive={audioReactive}
-                />
+                <ScenePositionGroup positionX={positionX} positionY={positionY} target={positionTarget}>
+                  <NeonTerrain
+                    key="neon-terrain"
+                    analyser={analyser}
+                    palette={terrainPalette}
+                    sensitivity={terrainSensitivity}
+                    heightScale={terrainHeight}
+                    speed={terrainSpeed}
+                    crispness={terrainCrispness}
+                    dustVisible={terrainDustVisible}
+                    bloom={bloom}
+                    rainbow={rainbow}
+                    audioReactive={audioReactive}
+                    transparentBackground={transparentBackground}
+                  />
+                </ScenePositionGroup>
                 <OrbitControls
                   makeDefault
                   target={[0, -2, -15]}
@@ -307,20 +363,22 @@ export default function ThreeVisualizerScene({
             )
             : (
               <>
-                <SaturnRings3D
-                  key="saturn-rings"
-                  analyser={analyser}
-                  palette={saturnPalette}
-                  sensitivity={saturnSensitivity}
-                  shockwaveStrength={saturnShockwave}
-                  particleSize={saturnParticleSize}
-                  crispness={saturnCrispness}
-                  movementSpeed={saturnSpeed}
-                  asteroids={saturnAsteroids}
-                  bloom={bloom}
-                  rainbow={rainbow}
-                  audioReactive={audioReactive}
-                />
+                <ScenePositionGroup positionX={positionX} positionY={positionY} target={positionTarget}>
+                  <SaturnRings3D
+                    key="saturn-rings"
+                    analyser={analyser}
+                    palette={saturnPalette}
+                    sensitivity={saturnSensitivity}
+                    shockwaveStrength={saturnShockwave}
+                    particleSize={saturnParticleSize}
+                    crispness={saturnCrispness}
+                    movementSpeed={saturnSpeed}
+                    asteroids={saturnAsteroids}
+                    bloom={bloom}
+                    rainbow={rainbow}
+                    audioReactive={audioReactive}
+                  />
+                </ScenePositionGroup>
                 <OrbitControls
                   makeDefault
                   enablePan={false}

@@ -60,6 +60,7 @@ type Props = {
   bloom: boolean
   rainbow: boolean
   audioReactive: boolean
+  transparentBackground: boolean
 }
 
 export default function NeonTerrain({
@@ -73,6 +74,7 @@ export default function NeonTerrain({
   bloom,
   rainbow,
   audioReactive,
+  transparentBackground,
 }: Props) {
   const terrain = useRef<THREE.Mesh>(null)
   const sun = useRef<THREE.Mesh>(null)
@@ -191,7 +193,7 @@ export default function NeonTerrain({
 
   return (
     <>
-      <color attach="background" args={[colors.background]} />
+      {!transparentBackground && <color attach="background" args={[colors.background]} />}
       <fogExp2 attach="fog" args={[colors.background, 0.025]} />
       <mesh ref={terrain} position={[0, -2, -27]}>
         <bufferGeometry>

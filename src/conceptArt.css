@@ -32,13 +32,16 @@
 }
 
 .concept-panel,
-.concept-inspector,
-.concept-preview {
+.concept-inspector {
   min-width: 0;
   border: 1px solid #252b38;
   border-radius: 9px;
   background: #10141cdd;
   padding: 16px;
+}
+
+.concept-preview {
+  min-width: 0;
 }
 
 .concept-label,
@@ -172,56 +175,6 @@
   color: #eee;
 }
 
-.concept-stage-screen {
-  display: grid;
-  width: 100%;
-  min-width: 0;
-  place-items: center;
-}
-
-.concept-stage-screen:fullscreen {
-  position: fixed;
-  inset: 0;
-  display: grid;
-  width: 100vw;
-  height: 100vh;
-  place-items: center;
-  background: #070911;
-}
-
-.concept-stage {
-  position: relative;
-  min-height: 0;
-  overflow: hidden;
-  border: 1px solid #282d3b;
-  border-radius: 7px;
-  isolation: isolate;
-  background: #070911;
-}
-
-.concept-fullscreen-button {
-  position: absolute;
-  z-index: 4;
-  top: 14px;
-  right: 14px;
-  display: grid;
-  width: 36px;
-  height: 36px;
-  place-items: center;
-  border: 1px solid #ffffff44;
-  border-radius: 6px;
-  color: #fff;
-  background: #090b12aa;
-  font-size: 20px;
-  cursor: pointer;
-  backdrop-filter: blur(8px);
-}
-
-.concept-fullscreen-button:hover {
-  border-color: #ff7446;
-  background: #141722dd;
-}
-
 .concept-fullscreen-error {
   position: absolute;
   z-index: 4;
@@ -233,21 +186,6 @@
   color: #fff;
   background: #090b12dd;
   font-size: 11px;
-}
-
-.concept-stage-background {
-  position: absolute;
-  z-index: 0;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.concept-stage[data-scene-reactive='on'] .concept-stage-background {
-  transform: scale(var(--scene-reactive-scale, 1));
-  filter: brightness(var(--scene-reactive-brightness, 1)) saturate(var(--scene-reactive-saturation, 1));
-  transition: filter 90ms linear, transform 90ms linear;
 }
 
 .preview-stage[data-visualizer='concert-stage'][data-scene-reactive='on'] > img:not(.logo),
@@ -279,7 +217,7 @@
 
 .concept-hud {
   position: absolute;
-  z-index: 3;
+  z-index: 6;
   right: 18px;
   bottom: 15px;
   left: 18px;
@@ -308,60 +246,6 @@
 .concept-hud .signal-live i {
   background: #ff7044;
   box-shadow: 0 0 9px #ff7044;
-}
-
-.concept-transport {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 13px 2px 3px;
-  font-size: 11px;
-}
-
-.concept-transport > div {
-  min-width: 145px;
-  max-width: 210px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.concept-transport b,
-.concept-transport small {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.concept-transport small {
-  margin-top: 3px;
-  color: #7d8595;
-}
-
-.concept-transport input[type='range'] {
-  min-width: 40px;
-  flex: 1;
-  accent-color: #ff6a39;
-}
-
-.concept-transport > span {
-  white-space: nowrap;
-}
-
-.concept-play {
-  flex: 0 0 30px;
-  width: 30px;
-  height: 30px;
-  border: 0;
-  border-radius: 50%;
-  color: #fff;
-  background: #ff663a;
-  cursor: pointer;
-}
-
-.concept-play:disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
 }
 
 .concept-tip {
@@ -519,8 +403,7 @@
   }
 
   .concept-panel,
-  .concept-inspector,
-  .concept-preview {
+  .concept-inspector {
     padding: 12px;
   }
 }

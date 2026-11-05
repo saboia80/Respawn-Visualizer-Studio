@@ -35,6 +35,10 @@ function App() {
   const audioRef = useRef<HTMLAudioElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
+  const [previewTargetVersion, setPreviewTargetVersion] = useState(0)
+  const notifyPreviewTargetMounted = useCallback(() => {
+    setPreviewTargetVersion((version) => version + 1)
+  }, [])
   const analyserRef = useRef<AnalyserNode | null>(null)
   const contextRef = useRef<AudioContext | null>(null)
   const sourceRef = useRef<MediaElementAudioSourceNode | null>(null)
@@ -84,6 +88,8 @@ function App() {
 
   const [scene3D, setScene3D] = useState(false)
   const [scene3DMode, setScene3DMode] = useState<Scene3DMode>('rings')
+  const [scene3DPositionX, setScene3DPositionX] = useState(50)
+  const [scene3DPositionY, setScene3DPositionY] = useState(50)
   const [particleFormation, setParticleFormation] = useState<ParticleFormation>('galaxy')
   const [particleCount, setParticleCount] = useState(45000)
   const [particleSpeed, setParticleSpeed] = useState(1)
@@ -176,12 +182,7 @@ function App() {
     Object.entries(effects).forEach(([key, enabled]) => {
       stage.dataset[key] = enabled ? 'on' : 'off'
     })
-  }, [effects, visualizerConfig, scene])
-
-  useEffect(() => {
-    const stage = stageRef.current
-    if (stage) stage.dataset.scene3d = scene3D ? 'on' : 'off'
-  }, [scene3D])
+  }, [effects, visualizerConfig, scene, previewTargetVersion])
 
   useEffect(() => {
     const stage = stageRef.current
@@ -203,7 +204,7 @@ function App() {
       cancelAnimationFrame(frame)
       stage.style.removeProperty('--audio-energy')
     }
-  }, [analyserReady, effects.audio, effects.symmetry])
+  }, [analyserReady, effects.audio, effects.symmetry, previewTargetVersion])
 
   useEffect(() => {
     const stage = stageRef.current
@@ -211,7 +212,9 @@ function App() {
     if (!stage || !analyser || !analyserReady || !effects.particles) return
     const layer = document.createElement('canvas')
     layer.className = 'particle-layer'
-    stage.appendChild(layer)
+    const zoomContent = stage.querySelector('.preview-zoom-content')
+    if (!zoomContent) return
+    zoomContent.appendChild(layer)
     const ctx = layer.getContext('2d')
     if (!ctx) return
     const data = new Uint8Array(analyser.frequencyBinCount)
@@ -270,7 +273,7 @@ function App() {
       observer.disconnect()
       layer.remove()
     }
-  }, [analyserReady, effects.particles, effects.audio, effects.symmetry, effects.glow, effects.neon])
+  }, [analyserReady, effects.particles, effects.audio, effects.symmetry, effects.glow, effects.neon, previewTargetVersion])
 
   useEffect(() => {
     const stage = stageRef.current
@@ -309,7 +312,7 @@ function App() {
       observer.disconnect()
       ctx.clearRect(0, 0, stage.clientWidth, stage.clientHeight)
     }
-  }, [scene, analyserReady, effects])
+  }, [scene, analyserReady, effects, previewTargetVersion])
 
   useEffect(() => {
     setVisualizerConfig((current) => ({
@@ -512,6 +515,8 @@ function App() {
       audioRef={audioRef}
       stageRef={stageRef}
       canvasRef={canvasRef}
+      onPreviewTargetMounted={notifyPreviewTargetMounted}
+      scene3DActive={scene3D}
       audioUrl={audioUrl}
       audioName={fileName}
       analyser={analyserRef.current}
@@ -578,6 +583,8 @@ function App() {
             <ThreeVisualizerScene
               active={scene3D}
               mode={scene3DMode}
+              positionX={scene3DPositionX}
+              positionY={scene3DPositionY}
               formation={particleFormation}
               analyser={analyserRef.current}
               color={color}
@@ -630,6 +637,7 @@ function App() {
               sphereCrispness={sphereCrispness}
               sphereRingsVisible={sphereRingsVisible}
               audioReactive={effects.audio}
+              transparentBackground={Boolean(backgroundUrl)}
             />
           </div>
         )
@@ -639,6 +647,8 @@ function App() {
           mode3D={scene3D}
           mode={scene3DMode}
           formation={particleFormation}
+          positionX={scene3DPositionX}
+          positionY={scene3DPositionY}
           count={particleCount}
           speed={particleSpeed}
           depth={particleDepth}
@@ -704,6 +714,8 @@ function App() {
             }))
           }}
           onModeChange={setScene3DMode}
+          onPositionX={setScene3DPositionX}
+          onPositionY={setScene3DPositionY}
           onFormation={setParticleFormation}
           onCount={setParticleCount}
           onSpeed={setParticleSpeed}

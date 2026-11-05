@@ -16,6 +16,8 @@ export type AppShellProps = {
   audioRef: RefObject<HTMLAudioElement | null>
   stageRef: RefObject<HTMLDivElement | null>
   canvasRef: RefObject<HTMLCanvasElement | null>
+  onPreviewTargetMounted: () => void
+  scene3DActive: boolean
   audioUrl: string
   audioName: string
   analyser: AnalyserNode | null
@@ -107,9 +109,13 @@ export default function AppShell(props: AppShellProps) {
       <ConceptArtMode
         {...props}
         active={activeRoute === 'concept-art'}
+        scene3DActive={props.scene3DActive}
+        sceneOverlay={activeRoute === 'concept-art' ? props.sceneOverlay : null}
+        threeControls={activeRoute === 'concept-art' ? props.threeControls : null}
+        sceneModeSwitch={activeRoute === 'concept-art' ? props.sceneModeSwitch : null}
         mediaShapesOverlay={props.mediaShapesOverlay(true)}
         mediaShapesQuickActions={props.mediaShapesQuickActions}
-        onDeselectMediaShape={() => props.onSelectMediaShape(null)}
+        onSelectMediaShape={props.onSelectMediaShape}
         concertStageSettings={concertStageSettings}
         onConcertStageSettingsChange={setConcertStageSettings}
       />
@@ -151,9 +157,10 @@ export default function AppShell(props: AppShellProps) {
               <button className="generate" onClick={() => props.onGenerate(model, resolution)}>✦ GENERATE</button>
             </section>
           )}
-          <PreviewCard
+          {activeRoute !== 'concept-art' && <PreviewCard
             stageRef={props.stageRef}
             canvasRef={props.canvasRef}
+            onPreviewTargetMounted={props.onPreviewTargetMounted}
             backgroundUrl={props.backgroundUrl}
             backgroundType={props.backgroundType}
             logoUrl={props.logoUrl}
@@ -163,7 +170,8 @@ export default function AppShell(props: AppShellProps) {
             volume={props.volume}
             muted={props.muted}
             analyser={props.analyser}
-            sceneOverlay={isElementsRoute ? null : props.sceneOverlay}
+            scene3DActive={props.scene3DActive}
+            sceneOverlay={props.sceneOverlay}
             concertStageSettings={concertStageSettings}
             visualizerMode={isElementsRoute ? 'concert-stage' : 'standard'}
             mediaShapesOverlay={props.mediaShapesOverlay(activeRoute === 'create' || activeRoute === 'elements')}
@@ -175,7 +183,7 @@ export default function AppShell(props: AppShellProps) {
             onSeek={props.onSeek}
             onToggleMute={props.onToggleMute}
             onVolumeChange={props.onVolumeChange}
-          />
+          />}
           {isElementsRoute && props.mediaShapesPanel}
         </div>
         {!isElementsRoute && (
