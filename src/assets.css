@@ -9,7 +9,6 @@
 .remove-asset:hover:not(:disabled) { border-color: #ff4e81; color: #fff; background: #8e254c; }
 .remove-asset:disabled { cursor: not-allowed; opacity: .35; }
 .swatches .rainbow { background: conic-gradient(#ff3e3e, #ffd83e, #52ed67, #39d9ff, #7052ff, #e63eff, #ff3e3e); color: #fff; font-size: 14px; }
-.preview-stage[data-particles='on']::before { content: ''; position: absolute; z-index: 2; inset: 8%; border-radius: 50%; opacity: calc(.18 + var(--audio-energy, 0) * .82); pointer-events: none; transform: scale(calc(1 + var(--audio-energy, 0) * .22)); background-image: radial-gradient(circle, #fff 0 1px, transparent 2px), radial-gradient(circle, #44d8ff 0 1px, transparent 2px), radial-gradient(circle, #d82cff 0 1px, transparent 2px), radial-gradient(circle, #fff 0 1px, transparent 2px); background-position: 12% 25%, 78% 30%, 25% 75%, 84% 78%; background-size: 90px 90px, 130px 130px, 115px 115px, 160px 160px; filter: drop-shadow(0 0 calc(4px + var(--audio-energy, 0) * 16px) #44d8ff); animation: particle-drift 5s linear infinite; }
 .preview-stage[data-reflection='on']::after { content: ''; position: absolute; z-index: 1; left: 10%; right: 10%; bottom: 4%; height: 22%; border-radius: 50%; background: radial-gradient(ellipse, var(--neon, #44d8ff55), transparent 70%); opacity: .35; filter: blur(12px); pointer-events: none; }
 .preview-stage[data-neon='off'] canvas { filter: brightness(.75); }
 .preview-stage[data-glow='off'] canvas { filter: none; }
@@ -22,11 +21,7 @@
 .preview-stage[data-double-ring='on'] .preview-title::before { content: ''; position: absolute; z-index: -1; width: 270px; height: 270px; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(calc(1 + var(--audio-energy, 0) * .35)); border: 2px solid var(--secondary-color, #44d8ff); border-radius: 50%; box-shadow: 0 0 calc(18px + var(--audio-energy, 0) * 32px) var(--secondary-color, #44d8ff), inset 0 0 calc(18px + var(--audio-energy, 0) * 24px) var(--secondary-color, #44d8ff); opacity: calc(.7 + var(--audio-energy, 0) * .3); transition: transform 70ms linear, box-shadow 70ms linear, opacity 70ms linear; }
 .apply-prompt-control { width: 100%; border: 1px solid #44d8ff; border-radius: 7px; padding: 12px; color: #fff; background: linear-gradient(100deg, #4520b8, #187fcb); font-weight: 600; cursor: pointer; }
 .apply-prompt-control:hover { box-shadow: 0 0 18px #44d8ff66; }
-@keyframes particle-drift { from { transform: translateY(8%) } to { transform: translateY(-8%) } }
 @keyframes camera-float { 0%, 100% { transform: translate(0, 0) } 50% { transform: translate(2px, -2px) } }
-.preview-stage[data-particles='on']::before { animation: particle-rise 7s linear infinite; }
-.preview-stage[data-particles='on']::before { display: none; }
-.particle-layer { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .three-scene-layer { position: absolute; z-index: 4; inset: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
 .preview-screen,
 .concept-stage-screen { display: grid; width: 100%; min-width: 0; place-items: center; }
@@ -40,7 +35,6 @@
 .preview-stage[data-scene3d='on'] .scene-visualizer-canvas { visibility: hidden; }
 .preview-stage[data-visualizer='concert-stage'] .concept-effects-canvas { visibility: visible; }
 .preview-stage[data-visualizer='concert-stage'] .concept-effects-canvas { z-index: 5; }
-.preview-stage[data-visualizer='concert-stage'] .particle-layer { display: none; }
 .preview-stage[data-visualizer='concert-stage'][data-scene-active='on'] .scene-visualizer-canvas { z-index: 3; visibility: visible; }
 .preview-workspace { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
 .preview-workspace .preview-screen { flex: 1; min-width: 0; }
@@ -114,7 +108,6 @@
 .preview-stage[data-scene-active='on'][data-scene3d='off'] .scene-visualizer-canvas { visibility: visible; }
 @media(max-width:1150px){.three-controls{height:380px;flex-basis:210px;width:210px}}
 @media(max-width:900px){.three-controls{flex-basis:185px;width:185px;padding:8px}.three-control-section{padding:8px;gap:8px}}
-@keyframes particle-rise { 0% { transform: translateY(58%) scale(calc(1 + var(--audio-energy, 0) * .12)); opacity: 0; } 12% { opacity: calc(.25 + var(--audio-energy, 0) * .75); } 86% { opacity: calc(.25 + var(--audio-energy, 0) * .75); } 100% { transform: translateY(-58%) scale(calc(1 + var(--audio-energy, 0) * .22)); opacity: 0; } }
 .top-grid { grid-template-columns: 1fr !important; }
 .create-card { display: none !important; }
 .three-controls .terrain-palette-list,

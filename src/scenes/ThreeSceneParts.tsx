@@ -29,7 +29,6 @@ type Props = {
   analyser: AnalyserNode
   audioReactive: boolean
   secondaryColor: string
-  particles: boolean
   bloom: boolean
   cameraMovement: boolean
   rainbow?: boolean
@@ -46,7 +45,6 @@ export function NeonEqualizerRings({
   analyser,
   audioReactive,
   secondaryColor,
-  particles,
   bloom,
   cameraMovement,
   rainbow = false,
@@ -213,20 +211,18 @@ export function NeonEqualizerRings({
           opacity={0.95}
         />
       </points>
-      {particles && (
-        <points ref={dust}>
-          <bufferGeometry>
-            <bufferAttribute attach="attributes-position" args={[dustPositions, 3]} />
-          </bufferGeometry>
-          <pointsMaterial
-            color={secondaryColor}
-            size={0.03}
-            transparent
-            opacity={0.75}
-            blending={THREE.AdditiveBlending}
-          />
-        </points>
-      )}
+      <points ref={dust}>
+        <bufferGeometry>
+          <bufferAttribute attach="attributes-position" args={[dustPositions, 3]} />
+        </bufferGeometry>
+        <pointsMaterial
+          color={secondaryColor}
+          size={0.03}
+          transparent
+          opacity={0.75}
+          blending={THREE.AdditiveBlending}
+        />
+      </points>
       {bloom && (
         <EffectComposer>
           <Bloom intensity={1.25} luminanceThreshold={0.12} mipmapBlur radius={0.7} />

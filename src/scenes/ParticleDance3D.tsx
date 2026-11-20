@@ -1,3 +1,5 @@
+import { previewParticleCount } from '../particleRendering'
+import { usePreviewQuality } from '../previewQuality'
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
@@ -865,12 +867,13 @@ export default function ParticleDance3D({
   sphereRingsVisible = true,
   audioReactive = true,
 }: Props) {
+  const quality = usePreviewQuality()
   return (
     <>
       <group scale={[depth, depth, depth]}>
         <GalaxyField
           analyser={analyser}
-          count={particleCount}
+          count={previewParticleCount(particleCount, quality)}
           sensitivity={galaxySensitivity}
           movementSpeed={movementSpeed}
           audioReactive={audioReactive}
@@ -878,7 +881,7 @@ export default function ParticleDance3D({
         />
         <SphereField
           analyser={analyser}
-          count={Math.min(particleCount, 32000)}
+          count={previewParticleCount(Math.min(particleCount, 32000), quality)}
           cameraMovement={cameraMovement}
           movementSpeed={movementSpeed}
           sensitivity={sphereSensitivity}
@@ -892,7 +895,7 @@ export default function ParticleDance3D({
         />
         <WaveField
           analyser={analyser}
-          count={Math.min(particleCount, 32400)}
+          count={previewParticleCount(Math.min(particleCount, 32400), quality)}
           sensitivity={waveSensitivity}
           cameraMovement={cameraMovement}
           movementSpeed={movementSpeed}
@@ -907,7 +910,7 @@ export default function ParticleDance3D({
         {formation === 'vortex'
           ? <VortexField
             analyser={analyser}
-            count={Math.min(particleCount, 22000)}
+            count={previewParticleCount(Math.min(particleCount, 22000), quality)}
             sensitivity={vortexSensitivity}
             movementSpeed={movementSpeed}
             palette={vortexPalette}
@@ -918,7 +921,7 @@ export default function ParticleDance3D({
             audioReactive={audioReactive}
           />
           : formation !== 'galaxy' && formation !== 'sphere' && formation !== 'wave'
-            ? <ParticleField analyser={analyser} primaryColor={primaryColor} secondaryColor={secondaryColor} sensitivity={sensitivity} formation={formation} count={particleCount} cameraMovement={cameraMovement} movementSpeed={movementSpeed} rainbow={rainbow} />
+            ? <ParticleField analyser={analyser} primaryColor={primaryColor} secondaryColor={secondaryColor} sensitivity={sensitivity} formation={formation} count={previewParticleCount(particleCount, quality)} cameraMovement={cameraMovement} movementSpeed={movementSpeed} rainbow={rainbow} />
             : null}
         <RainbowController enabled={rainbow} color={primaryColor} />
       </group>

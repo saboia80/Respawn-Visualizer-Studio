@@ -1,3 +1,5 @@
+import { previewParticleCount, particleDiagnostics } from './particleRendering'
+import type { PreviewQuality } from './previewQuality'
 import type { Effects } from './components/EffectsPanel'
 import type { AudioBand, SceneLayer, VisualizerScene } from './visualizerScene'
 
@@ -28,6 +30,7 @@ export function renderScene(
   height: number,
   time: number,
   effects: SceneEffects,
+  particleQuality: PreviewQuality = 'quality',
 ) {
   ctx.clearRect(0, 0, width, height)
   ctx.save()
@@ -60,7 +63,7 @@ export function renderScene(
     if (layer.type === 'waveform') {
       drawWave(ctx, layer, level, data, width, height, time, effects.symmetry, glow)
     }
-    if (layer.type === 'particles') drawParticles(ctx, layer, level, width, height, time, glow)
+    if (layer.type === 'particles') drawParticles(ctx, layer, level, width, height, time, glow, particleQuality)
   })
   ctx.restore()
 }
@@ -189,25 +192,32 @@ function drawWave(
   ctx.globalAlpha = 1
 }
 
+const particleBuffers = new WeakMap<SceneLayer, { count: number; x: Float64Array; radius: Float64Array }>()
 function drawParticles(
-  ctx: CanvasRenderingContext2D,
-  layer: SceneLayer,
-  level: number,
-  width: number,
-  height: number,
-  time: number,
-  glow: boolean,
+  ctx: CanvasRenderingContext2D, layer: SceneLayer, level: number, width: number,
+  height: number, time: number, glow: boolean, quality: PreviewQuality,
 ) {
-  const count = layer.animationSettings.count ?? 60
-  style(ctx, layer, glow, 8 + level * 20)
-  for (let index = 0; index < count; index += 1) {
-    const seed = index * 17.17
-    const x = (Math.sin(seed) * 0.5 + 0.5) * width
-    const y = ((time * 0.00005 * layer.animationSettings.speed + index / count) % 1) * height
-    const size = 1 + level * 4 + (Math.sin(seed * 2) * 0.5 + 0.5) * 2
-    ctx.beginPath()
-    ctx.arc(x, height - y, size, 0, Math.PI * 2)
-    ctx.fill()
+  const requested = layer.animationSettings.count ?? 60
+  const count = previewParticleCount(requested, quality)
+  if (!count) return
+  let simulationMs = 0, submissionMs = 0
+  let buffers = particleBuffers.get(layer)
+  if (!buffers || buffers.count !== requested) {
+    buffers = { count: requested, x: new Float64Array(requested), radius: new Float64Array(requested) }
+    for (let i = 0; i < requested; i++) { buffers.x[i] = Math.sin(i * 17.17) * .5 + .5; buffers.radius[i] = (Math.sin(i * 17.17 * 2) * .5 + .5) * 2 }
+    particleBuffers.set(layer, buffers)
   }
+  style(ctx, layer, glow, 8 + level * 20)
+  for (let i = 0; i < count; i++) {
+    const start = particleDiagnostics.enabled ? performance.now() : 0
+    const source = Math.floor(i * requested / count)
+    const x = buffers.x[source] * width
+    const y = height - ((time * .00005 * layer.animationSettings.speed + source / requested) % 1) * height
+    const radius = 1 + level * 4 + buffers.radius[source]
+    const afterSimulation = particleDiagnostics.enabled ? performance.now() : 0
+    ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.fill()
+    if (particleDiagnostics.enabled) { simulationMs += afterSimulation - start; submissionMs += performance.now() - afterSimulation }
+  }
+  if (particleDiagnostics.enabled) { particleDiagnostics.updates++; particleDiagnostics.drawn += count; particleDiagnostics.simulationMs += simulationMs; particleDiagnostics.submissionMs += submissionMs }
   ctx.globalAlpha = 1
 }

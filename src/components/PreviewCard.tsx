@@ -1,3 +1,5 @@
+import { previewModes, usePreviewQuality, setPreviewQuality } from '../previewQuality'
+import type { PreviewQuality } from '../previewQuality'
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode, RefObject } from 'react'
 import ConcertStageCanvas from './ConcertStageCanvas'
@@ -5,6 +7,8 @@ import type { ConcertStageSettings } from './ConcertStageCanvas'
 import TransportControls from './TransportControls'
 
 type PreviewCardProps = {
+  zoom: number
+  onZoomChange: (zoom: number) => void
   stageRef: RefObject<HTMLDivElement | null>
   canvasRef: RefObject<HTMLCanvasElement | null>
   onPreviewTargetMounted: () => void
@@ -35,6 +39,8 @@ type PreviewCardProps = {
 }
 
 export default function PreviewCard({
+  zoom,
+  onZoomChange,
   stageRef,
   canvasRef,
   onPreviewTargetMounted,
@@ -63,12 +69,15 @@ export default function PreviewCard({
   onToggleMute,
   onVolumeChange,
 }: PreviewCardProps) {
+  const quality = usePreviewQuality()
   const fullscreenRef = useRef<HTMLDivElement>(null)
-  const zoom2D = useRef(1)
+  const zoom2D = useRef(zoom)
+  zoom2D.current = zoom
   const zoomDrag = useRef<{ pointerId: number; y: number } | null>(null)
   const [signalLevel, setSignalLevel] = useState(0)
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [fullscreenError, setFullscreenError] = useState('')
+  const previewZoom = isFullscreen ? 1 : zoom
   const isConcertStage = visualizerMode === 'concert-stage'
   const sceneReactiveEnergy = concertStageSettings.sceneAudioReactive && backgroundUrl && playing && analyser
     ? Math.min(1, signalLevel * concertStageSettings.sceneReactivity / 50)
@@ -98,17 +107,17 @@ export default function PreviewCard({
   }
 
   const updateSignalLevel = (level: number) => {
-    setSignalLevel(level)
+    setSignalLevel(previous => Math.abs(previous - level) >= .015 ? level : previous)
     onSignalLevel?.(level)
   }
 
   return (
     <section className="card preview-card">
       <div className="card-heading">
-        <span>PREVIEW</span>
+        <span>PREVIEW</span><label title="Preview only; export resolution is unchanged">Quality <select style={{background:"#171c26",color:"#ddd",border:"1px solid #3c3353",borderRadius:5,padding:5}} aria-label="Preview quality" value={quality} onChange={e=>setPreviewQuality(e.target.value as PreviewQuality)}>{Object.entries(previewModes).map(([key, mode])=><option key={key} value={key}>{mode.label}</option>)}</select></label>
         <div className="preview-actions">
           {sceneModeSwitch}
-          <button>Fit⌄</button>
+          <button type="button" onClick={() => onZoomChange(1)} title="Reset preview zoom">Fit⌄</button>
           <button onClick={onExport}>▣</button>
           {!isFullscreen && <button onClick={toggleFullscreen} aria-label="Enter fullscreen" title="Enter fullscreen">⤢</button>}
         </div>
@@ -123,6 +132,7 @@ export default function PreviewCard({
             data-scene3d={scene3DActive ? 'on' : 'off'}
             data-scene-reactive={concertStageSettings.sceneAudioReactive ? 'on' : 'off'}
             style={{
+              '--preview-zoom-2d': previewZoom,
               '--preview-zoom-origin-x': isConcertStage && concertStageSettings.composition.ringEnabled
                 ? `${concertStageSettings.composition.ringX}%`
                 : '50%',
@@ -158,7 +168,7 @@ export default function PreviewCard({
               if (!drag || drag.pointerId !== event.pointerId) return
               zoom2D.current = Math.min(3, Math.max(0.65, zoom2D.current * Math.exp((drag.y - event.clientY) * 0.008)))
               drag.y = event.clientY
-              event.currentTarget.style.setProperty('--preview-zoom-2d', String(zoom2D.current))
+              onZoomChange(zoom2D.current)
             }}
             onPointerUp={(event) => {
               if (zoomDrag.current?.pointerId === event.pointerId) zoomDrag.current = null
@@ -207,3 +217,4 @@ export default function PreviewCard({
     </section>
   )
 }
+

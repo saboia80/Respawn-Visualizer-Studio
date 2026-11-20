@@ -1,5 +1,7 @@
-import { Canvas, useFrame } from '@react-three/fiber'
-import { useRef } from 'react'
+import GraphicsBoundary from '../components/GraphicsBoundary'
+import { previewModes, previewRatio, usePreviewQuality } from '../previewQuality'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { useRef, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from '@react-three/drei'
@@ -9,6 +11,20 @@ import ParticleDance3D, { ParticleFormation, SpherePalette, VortexPalette, WaveP
 import NeonTerrain, { type TerrainPalette } from './NeonTerrain'
 import SaturnRings3D, { type SaturnPalette } from './SaturnRings3D'
 import type { Scene3DMode } from './scene3DTypes'
+
+function PreviewResources({ quality, onState }: { quality: keyof typeof previewModes; onState: (state: string) => void }) {
+  const { gl, size, setDpr } = useThree()
+  useEffect(() => { setDpr(Math.min(1.35, previewRatio(size.width, size.height, quality))) }, [size.width, size.height, quality, setDpr])
+  useEffect(() => {
+    const canvas = gl.domElement
+    const lost = (event: Event) => { event.preventDefault(); canvas.dataset.contextStatus = 'lost'; onState('lost') }
+    const restored = () => { canvas.dataset.contextStatus = 'ready'; onState('ready') }
+    canvas.dataset.contextStatus = 'ready'; onState('ready')
+    canvas.addEventListener('webglcontextlost', lost); canvas.addEventListener('webglcontextrestored', restored)
+    return () => { canvas.removeEventListener('webglcontextlost', lost); canvas.removeEventListener('webglcontextrestored', restored) }
+  }, [gl, onState])
+  return null
+}
 
 type Props = {
   active: boolean
@@ -20,7 +36,6 @@ type Props = {
   color: string
   secondaryColor: string
   sensitivity: number
-  particles: boolean
   bloom: boolean
   cameraMovement: boolean
   rainbow?: boolean
@@ -147,7 +162,6 @@ export default function ThreeVisualizerScene({
   color,
   secondaryColor,
   sensitivity,
-  particles,
   bloom,
   cameraMovement,
   rainbow = false,
@@ -196,6 +210,9 @@ export default function ThreeVisualizerScene({
   audioReactive,
   transparentBackground = false,
 }: Props) {
+  const quality = usePreviewQuality()
+  const [contextStatus, setContextStatus] = useState('ready')
+  useEffect(() => { if (!active) setContextStatus('ready') }, [active])
   if (!active) return null
 
   const galaxyCamera = mode === 'particles' && formation === 'galaxy'
@@ -235,12 +252,14 @@ export default function ThreeVisualizerScene({
       : [0, 0, 0]
 
   return (
-    <Canvas
+    <GraphicsBoundary><div role="status" hidden={contextStatus !== 'lost'} style={{position:'absolute',zIndex:10,color:'white',background:'#20142c',padding:12}}>Graphics context lost. Waiting for the browser to restore it…</div><Canvas
+      frameloop={contextStatus === 'lost' ? 'never' : 'always'}
       className={ringsCamera || saturnCamera || terrainCamera || vortexCamera || waveCamera || galaxyCamera || sphereCamera ? 'interactive-three-canvas' : undefined}
       camera={{ position: cameraPosition, fov: fieldOfView }}
-      dpr={[1, 1.35]}
+      dpr={[.5, Math.min(1.35, previewModes[quality].dpr)]}
       gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}
     >
+      <PreviewResources quality={quality} onState={setContextStatus} />
       {mode === 'rings'
         ? (
           <>
@@ -250,7 +269,6 @@ export default function ThreeVisualizerScene({
                 audioReactive={audioReactive}
                 analyser={analyser}
                 secondaryColor={secondaryColor}
-                particles={particles}
                 bloom={bloom}
                 cameraMovement={cameraMovement}
                 rainbow={rainbow}
@@ -392,6 +410,8 @@ export default function ThreeVisualizerScene({
               </>
             )}
       {mode !== 'particles' && <ScenePaletteColor color={color} rainbow={rainbow} />}
-    </Canvas>
+    </Canvas></GraphicsBoundary>
   )
 }
+
+

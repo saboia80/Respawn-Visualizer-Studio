@@ -83,7 +83,7 @@ Estilo cyberpunk/synthwave, com cores neon azul, rosa e roxo.
 - Preview e Concept Art usam regras compartilhadas de escala para palcos 16:9, limitados a 840 px e ao espaço disponível no layout; no fullscreen, ambos centralizam o maior palco 16:9 que cabe na tela, sem alterar as coordenadas da composição.
 - Ao focar a área vazia do preview Create/Elements/Concept Art, a barra de espaço alterna play/pause; o atalho não interfere em campos de edição ou quando uma camada Media Shape está selecionada.
 - GIFs permanecem animados no preview. Vídeos são sempre mudos e podem sincronizar, pausar, repetir e ajustar velocidade/offset em relação à reprodução principal.
-- As camadas também podem ser editadas sobre o Concept Art Stage. A exportação atual é PNG estático e captura apenas o frame corrente de GIF/vídeo; não há exportação de animação. Configurações ainda são globais ao navegador, sem associação a projetos ou presets, e o pipeline de exportação WebGL/3D não foi alterado.
+- As camadas também podem ser editadas sobre o Concept Art Stage. A exportação atual é PNG estático e captura apenas o frame corrente de GIF/vídeo; não há exportação de animação. Configurações são associadas aos projetos da Library; e o pipeline de exportação WebGL/3D não foi alterado.
 
 ## Próximas funcionalidades
 - Importação de logo
@@ -101,3 +101,13 @@ Better Alone, remix de Bye Baby Bye.
 - Usar TypeScript com tipagem adequada
 - Explicar mudanças importantes
 - Executar verificações de compilação quando possível
+
+
+## Library 1.2
+- Projetos/snapshots versionados e blobs no IndexedDB; banco v3 adiciona apenas o cache de miniaturas, sem remover os stores v1/v2.
+- Create, Concept Art e Elements compartilham o snapshot real, com autosave de 650 ms, validação antes da gravação e proteção por revisão e geração da sessão.
+- Storage informa contagens, payload de mídias e estimativas da origem via navigator.storage.estimate(), com fallback explícito.
+- Miniaturas WebP até 320×180 / 128 KiB são geradas de imagens existentes e compartilhadas por ID de mídia. Decodificação sequencial, cache e fallback não interferem no editor.
+- Limpeza manual e transacional mantém referências de todos os projetos, editor e camadas legadas; importações das últimas 24 horas são preservadas. Referências ilegíveis interrompem a limpeza.
+- Mídias ausentes são identificadas na Library; abrir falha sem substituir o editor atual. Um backup completo pode ser restaurado como novo projeto.
+- Consulte LIBRARY_1.2.md para testes, validação manual e limitações.

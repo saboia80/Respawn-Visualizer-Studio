@@ -1,3 +1,5 @@
+import { previewParticleCount } from '../particleRendering'
+import { resizePreviewCanvas, usePreviewQuality } from '../previewQuality'
 import { useEffect, useRef } from 'react'
 import { drawCircularSpectrum } from '../sceneRenderer'
 
@@ -155,6 +157,7 @@ export default function ConcertStageCanvas({
   composition,
   onSignalLevel,
 }: Props) {
+  const quality = usePreviewQuality()
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const settingsRef = useRef({ analyser, playing, sensitivity, intensity, effects, composition })
   const signalCallbackRef = useRef(onSignalLevel)
@@ -180,21 +183,23 @@ export default function ConcertStageCanvas({
     let beatPulse = 0
     let dropPulse = 0
     let fireSpawnRemainder = 0
+    let cachedSmokeColor = ''
+    let smokeSprite: HTMLCanvasElement | null = null
     let cachedFireColor = ''
     let fireSprite: HTMLCanvasElement | null = null
-    const initialSmokeSide = settingsRef.current.effects.smoke.side
-    let smokeParticles: SmokeParticle[] = Array.from({ length: 44 }, (_, index) => createSmokeParticle(
-      initialSmokeSide === 'left' ? -1 : initialSmokeSide === 'right' ? 1 : index % 2 === 0 ? -1 : 1,
-    ))
+    const smokeBudget = previewParticleCount(44, quality)
+    const fireBudget = previewParticleCount(360, quality)
+    const fireDensity = previewParticleCount(100, quality) / 100
+    const emitters = [0.17, 0.25, 0.75, 0.83]
+    let smokeParticles: SmokeParticle[] = []
     let fireParticles: FireParticle[] = []
     let audioData = new Uint8Array(settingsRef.current.analyser?.frequencyBinCount ?? 0)
 
+    let cssWidth = 0, cssHeight = 0
     const resize = () => {
       const bounds = canvas.getBoundingClientRect()
-      const pixelRatio = Math.min(window.devicePixelRatio || 1, 2)
-      canvas.width = Math.max(1, Math.round(bounds.width * pixelRatio))
-      canvas.height = Math.max(1, Math.round(bounds.height * pixelRatio))
-      context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0)
+      cssWidth = bounds.width; cssHeight = bounds.height
+      resizePreviewCanvas(canvas, context, cssWidth, cssHeight, quality)
     }
 
     const resizeObserver = new ResizeObserver(resize)
@@ -259,8 +264,10 @@ export default function ConcertStageCanvas({
       const allowsSide = (side: -1 | 1) => effect.side === 'both'
         || (effect.side === 'left' && side === -1)
         || (effect.side === 'right' && side === 1)
-      smokeParticles = smokeParticles.filter((particle) => particle.age < particle.lifetime && allowsSide(particle.side))
-      while (smokeParticles.length < 44) {
+      let liveSmoke = 0
+      for (const particle of smokeParticles) if (particle.age < particle.lifetime && allowsSide(particle.side)) smokeParticles[liveSmoke++] = particle
+      smokeParticles.length = liveSmoke
+      while (smokeParticles.length < smokeBudget) {
         const side = effect.side === 'left' ? -1 : effect.side === 'right' ? 1 : smokeParticles.length % 2 === 0 ? -1 : 1
         smokeParticles.push(createSmokeParticle(side))
       }
@@ -281,15 +288,17 @@ export default function ConcertStageCanvas({
         const radius = particle.radius * minDimension * (0.75 + progress * 0.85)
         const x = particle.x * width + Math.sin(time * 0.7 + particle.phase) * width * 0.015
         const y = particle.y * height
-        const alpha = effect.intensity / 100 * envelope * (0.08 + level * 0.12)
-        const gradient = context.createRadialGradient(x, y, 0, x, y, radius)
-        gradient.addColorStop(0, rgba(effect.color, alpha))
-        gradient.addColorStop(0.42, rgba(effect.color, alpha * 0.52))
-        gradient.addColorStop(1, rgba(effect.color, 0))
-        context.fillStyle = gradient
-        context.beginPath()
-        context.ellipse(x, y, radius * (1.2 + Math.sin(time + particle.phase) * 0.12), radius, 0, 0, Math.PI * 2)
-        context.fill()
+        const alpha = Math.min(1, effect.intensity / 100 * envelope * (0.08 + level * 0.12) * 44 / smokeBudget)
+        if (!smokeSprite || cachedSmokeColor !== effect.color) {
+          cachedSmokeColor = effect.color
+          smokeSprite = document.createElement('canvas'); smokeSprite.width = 128; smokeSprite.height = 128
+          const smokeContext = smokeSprite.getContext('2d')!
+          const gradient = smokeContext.createRadialGradient(64, 64, 0, 64, 64, 64)
+          gradient.addColorStop(0, rgba(effect.color, 1)); gradient.addColorStop(.42, rgba(effect.color, .52)); gradient.addColorStop(1, rgba(effect.color, 0))
+          smokeContext.fillStyle = gradient; smokeContext.fillRect(0, 0, 128, 128)
+        }
+        context.globalAlpha = alpha
+        context.drawImage(smokeSprite, x - radius, y - radius, radius * 2, radius * 2)
       }
       context.restore()
     }
@@ -320,9 +329,9 @@ export default function ConcertStageCanvas({
 
     const drawFrame = (now: number) => {
       const settings = settingsRef.current
-      const bounds = canvas.getBoundingClientRect()
-      const width = bounds.width
-      const height = bounds.height
+      const width = cssWidth
+      const height = cssHeight
+      if (document.hidden || width === 0 || height === 0) { previousTime = now; frame = requestAnimationFrame(drawFrame); return }
       const delta = Math.min(0.05, Math.max(0, (now - previousTime) / 1000))
       previousTime = now
       const time = now / 1000
@@ -402,8 +411,7 @@ export default function ConcertStageCanvas({
       if (fire.enabled) {
         const fireIntensity = fire.intensity / 100 * globalIntensity
         const fireSpeed = 0.25 + fire.speed / 100 * 1.75
-        const emitters = [0.17, 0.25, 0.75, 0.83]
-        const spawnRate = (12 + bass * 56 + dropPulse * 120) * fireIntensity * fireSpeed
+        const spawnRate = (12 + bass * 56 + dropPulse * 120) * fireIntensity * fireSpeed * fireDensity
         fireSpawnRemainder += delta * spawnRate
         const spawnCount = Math.floor(fireSpawnRemainder)
         fireSpawnRemainder -= spawnCount
@@ -421,7 +429,7 @@ export default function ConcertStageCanvas({
           })
         }
         if (drop && fireIntensity > 0) {
-          for (let index = 0; index < 48; index += 1) {
+          for (let index = 0; index < previewParticleCount(48, quality); index += 1) {
             const sourceX = emitters[index % emitters.length]
             fireParticles.push({
               x: sourceX + (Math.random() - 0.5) * 0.065,
@@ -435,7 +443,10 @@ export default function ConcertStageCanvas({
             })
           }
         }
-        fireParticles = fireParticles.filter((particle) => particle.age < particle.lifetime).slice(-360)
+        let liveFire = 0
+        for (const particle of fireParticles) if (particle.age < particle.lifetime) fireParticles[liveFire++] = particle
+        fireParticles.length = liveFire
+        if (liveFire > fireBudget) { fireParticles.copyWithin(0, liveFire - fireBudget); fireParticles.length = fireBudget }
         if (cachedFireColor !== fire.color || !fireSprite) {
           fireSprite = createFireSprite(fire.color)
           cachedFireColor = fire.color
@@ -450,6 +461,7 @@ export default function ConcertStageCanvas({
           const progress = particle.age / particle.lifetime
           const fade = Math.sin(Math.PI * progress) * fireIntensity
           const particleSize = particle.radius * height * (1 - progress * 0.35)
+          if (particle.x * width + particleSize < 0 || particle.x * width - particleSize > width || particle.y * height + particleSize * 2.2 < 0 || particle.y * height - particleSize * 2.2 > height) continue
           context.globalAlpha = fade
           context.drawImage(
             fireSprite,
@@ -462,7 +474,7 @@ export default function ConcertStageCanvas({
         context.globalAlpha = 1
         context.restore()
       } else {
-        fireParticles = []
+        fireParticles.length = 0
       }
 
       drawRing(width, height, level, audioData, globalIntensity, settings.sensitivity, settings.composition)
@@ -489,7 +501,7 @@ export default function ConcertStageCanvas({
       resizeObserver.disconnect()
       context.clearRect(0, 0, canvas.width, canvas.height)
     }
-  }, [active, analyser])
+  }, [active, analyser, quality])
 
   return <canvas ref={canvasRef} className="concept-effects-canvas" aria-hidden="true" />
 }

@@ -204,6 +204,7 @@ function ShapeStage({
   const elementRefs = useRef(new Map<string, HTMLDivElement>())
   const currentRef = useRef(props)
   const [showGuides, setShowGuides] = useState(false)
+  const [failedMedia, setFailedMedia] = useState<Set<string>>(() => new Set())
   currentRef.current = props
 
   useEffect(() => {
@@ -323,9 +324,9 @@ function ShapeStage({
             onClick={() => props.onSelect(shape.id)}
           >
             <div className={`media-shape-inner shape-${shape.shape}`} style={imageStyle}>
-              {url && asset?.mediaType === 'video'
-                ? <video data-media-asset={asset.id} src={url} muted playsInline loop={shape.videoLoop} style={{ ...imageStyle, opacity: 1 }} />
-                : url ? <img data-media-asset={asset?.id} src={url} alt={shape.name} draggable={false} style={{ ...imageStyle, opacity: 1 }} />
+              {url && !failedMedia.has(url) && asset?.mediaType === 'video'
+                ? <video onError={()=>{if(url)setFailedMedia(current=>new Set([...current,url]))}} data-media-asset={asset.id} src={url} muted playsInline loop={shape.videoLoop} style={{ ...imageStyle, opacity: 1 }} />
+                : url && !failedMedia.has(url) ? <img onError={()=>{if(url)setFailedMedia(current=>new Set([...current,url]))}} data-media-asset={asset?.id} src={url} alt={shape.name} draggable={false} style={{ ...imageStyle, opacity: 1 }} />
                   : <div className="media-shape-empty">{shape.assetId ? 'Media unavailable · reconnect' : 'Import media to fill shape'}</div>}
             </div>
             <svg className="media-shape-border" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">

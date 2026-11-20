@@ -1,12 +1,14 @@
+import type { ReactNode } from 'react'
 import { appRoutes } from '../appRoutes'
 import type { AppRouteId } from '../appRoutes'
 
 type SidebarProps = {
+  children?: ReactNode
   activeRoute: AppRouteId
   onNavigate: (route: AppRouteId) => void
 }
 
-export default function Sidebar({ activeRoute, onNavigate }: SidebarProps) {
+export default function Sidebar({ activeRoute, onNavigate, children }: SidebarProps) {
   return (
     <aside className="sidebar">
       <div className="brand-mark">∿</div>
@@ -45,6 +47,7 @@ export default function Sidebar({ activeRoute, onNavigate }: SidebarProps) {
           </a>
         ))}
       </div>
+      {children}
     </aside>
   )
 }

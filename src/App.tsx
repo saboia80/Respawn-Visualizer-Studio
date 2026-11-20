@@ -1,22 +1,22 @@
+import { resizePreviewCanvas, usePreviewQuality } from './previewQuality'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
 import AppShell from './components/AppShell'
 import type { AssetKind } from './components/ProjectAssetsPanel'
-import type { EffectKey, Effects } from './components/EffectsPanel'
-import { defaultVisualizerConfig, VisualizerConfig } from './visualizerTypes'
-import { createLayer, emptyScene, LayerType, VisualizerScene } from './visualizerScene'
+import type { EffectKey } from './components/EffectsPanel'
+import { createLayer, LayerType } from './visualizerScene'
 import { renderScene } from './sceneRenderer'
 import ThreeVisualizerScene from './scenes/ThreeVisualizerScene'
-import type { ParticleFormation, SpherePalette, VortexPalette, WavePalette } from './scenes/ParticleDance3D'
-import type { Scene3DMode } from './scenes/scene3DTypes'
-import type { SaturnPalette } from './scenes/SaturnRings3D'
-import type { RingPalette } from './scenes/ThreeSceneParts'
-import type { TerrainPalette } from './scenes/NeonTerrain'
 import ThreeControlsPanel from './scenes/ThreeControlsPanel'
 import SceneModeSwitch from './scenes/SceneModeSwitch'
 import useMediaShapes from './useMediaShapes'
 import { drawMediaShapesToCanvas } from './mediaShapes'
 import MediaShapesEditor, { MediaShapesStage } from './components/MediaShapesEditor'
+
+import { editorDefaults } from './projectSnapshot'
+import useProjectSession from './useProjectSession'
+import { prepareMedia, putMedia, storageError } from './libraryStore'
+import type { EditorSnapshot, StoredMedia } from './libraryStore'
 
 function readVisualizerFrequencyData(analyser: AnalyserNode, array: Uint8Array<ArrayBuffer>, audioReactive: boolean, symmetry: boolean) {
   analyser.getByteFrequencyData(array)
@@ -32,6 +32,95 @@ function readVisualizerFrequencyData(analyser: AnalyserNode, array: Uint8Array<A
 }
 
 function App() {
+  const previewQuality = usePreviewQuality()
+  const [settings, setSettings] = useState(editorDefaults)
+  const {
+    volume, muted, color, rainbow, intensity, sensitivity, genre, effects, visualizerConfig, scene, scene3D,
+    scene3DMode, scene3DPositionX, scene3DPositionY, particleFormation, particleCount, particleSpeed, particleDepth,
+    ringPalette, ringSensitivity, ringHeightScale, ringParticleSize, ringCrispness, ringRotationSpeed, ringsVisible,
+    terrainPalette, terrainSensitivity, terrainHeight, terrainSpeed, terrainCrispness, terrainDustVisible,
+    saturnPalette, saturnSensitivity, saturnShockwave, saturnParticleSize, saturnCrispness, saturnSpeed,
+    saturnAsteroids, vortexPalette, vortexSensitivity, vortexFunnelStrength, vortexParticleSize, vortexCrispness,
+    vortexVisible, wavePalette, waveSensitivity, waveStrength, waveParticleSize, waveCrispness, waveVisible,
+    galaxySensitivity, spherePalette, sphereSensitivity, sphereWaveStrength, sphereParticleSize, sphereCrispness,
+    sphereRingsVisible,
+  } = settings
+  function field<K extends keyof typeof editorDefaults>(key: K) {
+    return (value: (typeof editorDefaults)[K] | ((previous: (typeof editorDefaults)[K]) => (typeof editorDefaults)[K])) => {
+      setSettings(previous => ({ ...previous, [key]: typeof value === 'function' ? value(previous[key]) : value }))
+    }
+  }
+  const setVolume = field('volume')
+  const setMuted = field('muted')
+  const setColor = field('color')
+  const setRainbow = field('rainbow')
+  const setGenre = field('genre')
+  const setEffects = field('effects')
+  const setVisualizerConfig = field('visualizerConfig')
+  const setScene = field('scene')
+  const setScene3D = field('scene3D')
+  const setScene3DMode = field('scene3DMode')
+  const setScene3DPositionX = field('scene3DPositionX')
+  const setScene3DPositionY = field('scene3DPositionY')
+  const setParticleFormation = field('particleFormation')
+  const setParticleCount = field('particleCount')
+  const setParticleSpeed = field('particleSpeed')
+  const setParticleDepth = field('particleDepth')
+  const setRingPalette = field('ringPalette')
+  const setRingSensitivity = field('ringSensitivity')
+  const setRingHeightScale = field('ringHeightScale')
+  const setRingParticleSize = field('ringParticleSize')
+  const setRingCrispness = field('ringCrispness')
+  const setRingRotationSpeed = field('ringRotationSpeed')
+  const setRingsVisible = field('ringsVisible')
+  const setTerrainPalette = field('terrainPalette')
+  const setTerrainSensitivity = field('terrainSensitivity')
+  const setTerrainHeight = field('terrainHeight')
+  const setTerrainSpeed = field('terrainSpeed')
+  const setTerrainCrispness = field('terrainCrispness')
+  const setTerrainDustVisible = field('terrainDustVisible')
+  const setSaturnPalette = field('saturnPalette')
+  const setSaturnSensitivity = field('saturnSensitivity')
+  const setSaturnShockwave = field('saturnShockwave')
+  const setSaturnParticleSize = field('saturnParticleSize')
+  const setSaturnCrispness = field('saturnCrispness')
+  const setSaturnSpeed = field('saturnSpeed')
+  const setSaturnAsteroids = field('saturnAsteroids')
+  const setVortexPalette = field('vortexPalette')
+  const setVortexSensitivity = field('vortexSensitivity')
+  const setVortexFunnelStrength = field('vortexFunnelStrength')
+  const setVortexParticleSize = field('vortexParticleSize')
+  const setVortexCrispness = field('vortexCrispness')
+  const setVortexVisible = field('vortexVisible')
+  const setWavePalette = field('wavePalette')
+  const setWaveSensitivity = field('waveSensitivity')
+  const setWaveStrength = field('waveStrength')
+  const setWaveParticleSize = field('waveParticleSize')
+  const setWaveCrispness = field('waveCrispness')
+  const setWaveVisible = field('waveVisible')
+  const setGalaxySensitivity = field('galaxySensitivity')
+  const setSpherePalette = field('spherePalette')
+  const setSphereSensitivity = field('sphereSensitivity')
+  const setSphereWaveStrength = field('sphereWaveStrength')
+  const setSphereParticleSize = field('sphereParticleSize')
+  const setSphereCrispness = field('sphereCrispness')
+  const setSphereRingsVisible = field('sphereRingsVisible')
+  const [pendingAssets, setPendingAssets] = useState(0)
+  async function trackAssetImport(operation: () => Promise<void>) {
+    setPendingAssets(count => count + 1)
+    try { await operation() } finally { setPendingAssets(count => count - 1) }
+  }
+  const [legacyDraft, setLegacyDraft] = useState(true)
+  const [slots, setSlots] = useState<EditorSnapshot['slots']>({})
+  const [projectRoute, setProjectRoute] = useState<EditorSnapshot['route']>(() => {
+    const path = location.pathname
+    return path === '/concept-art' ? 'concept-art' : path === '/elements' ? 'elements' : 'create'
+  })
+  const hydrateVersion = useRef(0)
+  const slotRequests = useRef<Record<AssetKind, number>>({ audio: 0, background: 0, logo: 0 })
+  const primaryUrls = useRef<Partial<Record<AssetKind, string>>>({})
+  const colorSettings = useRef({ color, intensity, effects })
+  const genreSettings = useRef({ color, genre, rainbow })
   const audioRef = useRef<HTMLAudioElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
@@ -53,8 +142,7 @@ function App() {
   const [playing, setPlaying] = useState(false)
   const [time, setTime] = useState(0)
   const [duration, setDuration] = useState(0)
-  const [volume, setVolume] = useState(80)
-  const [muted, setMuted] = useState(false)
+
   const [analyserReady, setAnalyserReady] = useState(false)
   const [notice, setNotice] = useState('Pronto para criar')
   const [mediaShapesError, setMediaShapesError] = useState('')
@@ -62,77 +150,11 @@ function App() {
     setNotice(message)
     setMediaShapesError(message)
   }, [])
-  const mediaShapes = useMediaShapes(reportMediaError)
+  const mediaShapes = useMediaShapes(reportMediaError, legacyDraft)
   const importMediaShape = useCallback((file: File) => {
     setMediaShapesError('')
-    void mediaShapes.importMedia(file)
+    void trackAssetImport(() => mediaShapes.importMedia(file))
   }, [mediaShapes.importMedia])
-
-  const [color, setColor] = useState('#6d35ff')
-  const [rainbow, setRainbow] = useState(false)
-  const [intensity, setIntensity] = useState(70)
-  const [sensitivity, setSensitivity] = useState(65)
-  const [genre, setGenre] = useState('Electronic / Synthwave')
-  const [effects, setEffects] = useState<Effects>({
-    audio: true,
-    particles: true,
-    glow: true,
-    neon: true,
-    symmetry: true,
-    reflection: true,
-    parallax: true,
-    camera: true,
-  })
-  const [visualizerConfig, setVisualizerConfig] = useState<VisualizerConfig>(defaultVisualizerConfig)
-  const [scene, setScene] = useState<VisualizerScene>(emptyScene())
-
-  const [scene3D, setScene3D] = useState(false)
-  const [scene3DMode, setScene3DMode] = useState<Scene3DMode>('rings')
-  const [scene3DPositionX, setScene3DPositionX] = useState(50)
-  const [scene3DPositionY, setScene3DPositionY] = useState(50)
-  const [particleFormation, setParticleFormation] = useState<ParticleFormation>('galaxy')
-  const [particleCount, setParticleCount] = useState(45000)
-  const [particleSpeed, setParticleSpeed] = useState(1)
-  const [particleDepth, setParticleDepth] = useState(1)
-  const [ringPalette, setRingPalette] = useState<RingPalette>('cosmic')
-  const [ringSensitivity, setRingSensitivity] = useState(1.5)
-  const [ringHeightScale, setRingHeightScale] = useState(1.2)
-  const [ringParticleSize, setRingParticleSize] = useState(0.06)
-  const [ringCrispness, setRingCrispness] = useState(1)
-  const [ringRotationSpeed, setRingRotationSpeed] = useState(1)
-  const [ringsVisible, setRingsVisible] = useState(true)
-  const [terrainPalette, setTerrainPalette] = useState<TerrainPalette>('cosmic')
-  const [terrainSensitivity, setTerrainSensitivity] = useState(1.5)
-  const [terrainHeight, setTerrainHeight] = useState(1.5)
-  const [terrainSpeed, setTerrainSpeed] = useState(1)
-  const [terrainCrispness, setTerrainCrispness] = useState(1)
-  const [terrainDustVisible, setTerrainDustVisible] = useState(true)
-  const [saturnPalette, setSaturnPalette] = useState<SaturnPalette>('cosmic')
-  const [saturnSensitivity, setSaturnSensitivity] = useState(1.5)
-  const [saturnShockwave, setSaturnShockwave] = useState(1.2)
-  const [saturnParticleSize, setSaturnParticleSize] = useState(0.05)
-  const [saturnCrispness, setSaturnCrispness] = useState(1)
-  const [saturnSpeed, setSaturnSpeed] = useState(1)
-  const [saturnAsteroids, setSaturnAsteroids] = useState(true)
-  const [vortexPalette, setVortexPalette] = useState<VortexPalette>('cosmic')
-  const [vortexSensitivity, setVortexSensitivity] = useState(1.5)
-  const [vortexFunnelStrength, setVortexFunnelStrength] = useState(1.2)
-  const [vortexParticleSize, setVortexParticleSize] = useState(0.045)
-  const [vortexCrispness, setVortexCrispness] = useState(1)
-  const [vortexVisible, setVortexVisible] = useState(true)
-  const [wavePalette, setWavePalette] = useState<WavePalette>('cosmic')
-  const [waveSensitivity, setWaveSensitivity] = useState(1.5)
-  const [waveStrength, setWaveStrength] = useState(1.2)
-  const [waveParticleSize, setWaveParticleSize] = useState(0.05)
-  const [waveCrispness, setWaveCrispness] = useState(1)
-  const [waveVisible, setWaveVisible] = useState(true)
-  const [galaxySensitivity, setGalaxySensitivity] = useState(1.5)
-  const [spherePalette, setSpherePalette] = useState<SpherePalette>('cosmic')
-  const [sphereSensitivity, setSphereSensitivity] = useState(1.5)
-  const [sphereWaveStrength, setSphereWaveStrength] = useState(1.2)
-  const [sphereParticleSize, setSphereParticleSize] = useState(0.05)
-  const [sphereCrispness, setSphereCrispness] = useState(1)
-  const [sphereRingsVisible, setSphereRingsVisible] = useState(true)
 
   useEffect(() => () => {
     sourceRef.current?.disconnect()
@@ -191,14 +213,14 @@ function App() {
     const data = new Uint8Array(analyser.frequencyBinCount)
     let active = true
     let frame = 0
-    const updateParticles = () => {
-      if (!active) return
+    const updateAudioEnergy = () => {
+      if (!active || !stage.isConnected) return
       readVisualizerFrequencyData(analyser, data, effects.audio, effects.symmetry)
       const energy = data.reduce((sum, value) => sum + value, 0) / data.length / 255
       stage.style.setProperty('--audio-energy', energy.toFixed(3))
-      frame = requestAnimationFrame(updateParticles)
+      frame = requestAnimationFrame(updateAudioEnergy)
     }
-    updateParticles()
+    updateAudioEnergy()
     return () => {
       active = false
       cancelAnimationFrame(frame)
@@ -209,76 +231,8 @@ function App() {
   useEffect(() => {
     const stage = stageRef.current
     const analyser = analyserRef.current
-    if (!stage || !analyser || !analyserReady || !effects.particles) return
-    const layer = document.createElement('canvas')
-    layer.className = 'particle-layer'
-    const zoomContent = stage.querySelector('.preview-zoom-content')
-    if (!zoomContent) return
-    zoomContent.appendChild(layer)
-    const ctx = layer.getContext('2d')
-    if (!ctx) return
-    const data = new Uint8Array(analyser.frequencyBinCount)
-    const particles = Array.from({ length: 42 }, (_, index) => ({
-      x: Math.random(),
-      y: Math.random(),
-      speed: 0.00012 + Math.random() * 0.00022,
-      size: 1 + Math.random() * 2.2,
-      phase: Math.random() * Math.PI * 2,
-      hue: 185 + Math.random() * 145,
-      life: index / 42,
-    }))
-    let active = true
-    let frame = 0
-    const resize = () => {
-      const ratio = devicePixelRatio || 1
-      layer.width = stage.clientWidth * ratio
-      layer.height = stage.clientHeight * ratio
-      ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
-    }
-    resize()
-    const draw = () => {
-      if (!active) return
-      readVisualizerFrequencyData(analyser, data, effects.audio, effects.symmetry)
-      const energy = data.reduce((sum, value) => sum + value, 0) / data.length / 255
-      const width = stage.clientWidth
-      const height = stage.clientHeight
-      ctx.clearRect(0, 0, width, height)
-      particles.forEach((particle) => {
-        particle.y -= particle.speed * (1 + energy * 5)
-        particle.x += Math.sin(performance.now() / 900 + particle.phase) * 0.00028
-        if (particle.y < -0.05) {
-          particle.y = 1.05
-          particle.x = 0.12 + Math.random() * 0.76
-          particle.size = 1 + Math.random() * 2.2
-          particle.hue = 185 + Math.random() * 145
-        }
-        const alpha = Math.min(1, (1 - particle.y) * 3, particle.y * 5)
-        const size = particle.size * (1 + energy * 2.5)
-        ctx.beginPath()
-        ctx.arc(particle.x * width, particle.y * height, size, 0, Math.PI * 2)
-        ctx.fillStyle = `hsla(${particle.hue} 100% 70% / ${alpha * (0.35 + energy * 0.9)})`
-        ctx.shadowBlur = effects.glow ? 8 + energy * 15 : 0
-        ctx.shadowColor = ctx.fillStyle
-        ctx.filter = effects.neon ? 'none' : 'saturate(0.55)'
-        ctx.fill()
-      })
-      frame = requestAnimationFrame(draw)
-    }
-    draw()
-    const observer = new ResizeObserver(resize)
-    observer.observe(stage)
-    return () => {
-      active = false
-      cancelAnimationFrame(frame)
-      observer.disconnect()
-      layer.remove()
-    }
-  }, [analyserReady, effects.particles, effects.audio, effects.symmetry, effects.glow, effects.neon, previewTargetVersion])
-
-  useEffect(() => {
-    const stage = stageRef.current
-    const analyser = analyserRef.current
-    if (!stage || !scene.layers.length) return
+    if (!stage || !scene.layers.length || stage.dataset.scene3d === 'on') return
+    if (!effects.particles && scene.layers.every(layer => layer.type === 'particles')) { const canvas = canvasRef.current; canvas?.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height); return }
     const canvas = canvasRef.current
     const ctx = canvas?.getContext('2d')
     if (!canvas || !ctx) return
@@ -290,17 +244,14 @@ function App() {
     let active = true
     let frame = 0
     const resize = () => {
-      const ratio = devicePixelRatio || 1
-      canvas.width = stage.clientWidth * ratio
-      canvas.height = stage.clientHeight * ratio
-      ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+      resizePreviewCanvas(canvas, ctx, stage.clientWidth, stage.clientHeight, previewQuality)
     }
     resize()
     const draw = (time: number) => {
-      if (!active) return
+      if (!active || !stage.isConnected) return
       if (analyser) readVisualizerFrequencyData(analyser, data, effects.audio, effects.symmetry)
       else data.fill(0)
-      renderScene(ctx, visibleScene, data, stage.clientWidth, stage.clientHeight, time, effects)
+      renderScene(ctx, visibleScene, data, stage.clientWidth, stage.clientHeight, time, effects, previewQuality)
       frame = requestAnimationFrame(draw)
     }
     frame = requestAnimationFrame(draw)
@@ -312,9 +263,12 @@ function App() {
       observer.disconnect()
       ctx.clearRect(0, 0, stage.clientWidth, stage.clientHeight)
     }
-  }, [scene, analyserReady, effects, previewTargetVersion])
+  }, [scene, analyserReady, effects, previewTargetVersion, previewQuality, scene3D])
 
   useEffect(() => {
+    const previous = colorSettings.current
+    if (previous.color === color && previous.intensity === intensity && previous.effects === effects) return
+    colorSettings.current = { color, intensity, effects }
     setVisualizerConfig((current) => ({
       ...current,
       primaryColor: color,
@@ -328,6 +282,9 @@ function App() {
   }, [color, intensity, effects])
 
   useEffect(() => {
+    const previous = genreSettings.current
+    if (previous.color === color && previous.genre === genre && previous.rainbow === rainbow) return
+    genreSettings.current = { color, genre, rainbow }
     if (!scene.layers.length) return
     const genreBand = genre.includes('Trap') || genre.includes('Drum')
       ? 'bass'
@@ -353,55 +310,90 @@ function App() {
     }))
   }, [color, genre, rainbow])
 
-  const importFile = (event: ChangeEvent<HTMLInputElement>, kind: AssetKind) => {
-    const file = event.target.files?.[0]
-    if (!file) return
-    const url = URL.createObjectURL(file)
+  function assignAsset(kind: AssetKind, record?: StoredMedia) {
+    const oldUrl = primaryUrls.current[kind]
+    const url = record ? URL.createObjectURL(record.blob) : ''
+    primaryUrls.current[kind] = url
+    if (oldUrl) URL.revokeObjectURL(oldUrl)
+    const name = record?.metadata.name ?? ''
     if (kind === 'audio') {
-      if (audioUrl) URL.revokeObjectURL(audioUrl)
+      audioRef.current?.pause()
+      if (audioRef.current) audioRef.current.currentTime = 0
       setAudioUrl(url)
-      setFileName(file.name)
-      setNotice('Áudio carregado')
-    }
-    if (kind === 'background') {
-      if (backgroundUrl) URL.revokeObjectURL(backgroundUrl)
-      setBackgroundUrl(url)
-      setBackgroundName(file.name)
-      setBackgroundType(file.type.startsWith('video/') ? 'video' : 'image')
-      setNotice('Fundo carregado')
-    }
-    if (kind === 'logo') {
-      if (logoUrl) URL.revokeObjectURL(logoUrl)
-      setLogoUrl(url)
-      setLogoName(file.name)
-      setNotice('Logo carregada')
-    }
-  }
-
-  const removeAsset = (kind: AssetKind) => {
-    if (kind === 'audio') {
-      if (audioUrl) URL.revokeObjectURL(audioUrl)
-      if (audioRef.current) {
-        audioRef.current.pause()
-        audioRef.current.currentTime = 0
-      }
-      setAudioUrl('')
-      setFileName('')
+      setFileName(name)
       setPlaying(false)
       setTime(0)
       setDuration(0)
     }
     if (kind === 'background') {
-      if (backgroundUrl) URL.revokeObjectURL(backgroundUrl)
-      setBackgroundUrl('')
-      setBackgroundName('')
-      setBackgroundType('')
+      setBackgroundUrl(url)
+      setBackgroundName(name)
+      setBackgroundType(!record ? '' : record.metadata.mediaType === 'video' ? 'video' : 'image')
     }
     if (kind === 'logo') {
-      if (logoUrl) URL.revokeObjectURL(logoUrl)
-      setLogoUrl('')
-      setLogoName('')
+      setLogoUrl(url)
+      setLogoName(name)
     }
+  }
+
+  const snapshot: EditorSnapshot = { version: 1, settings, shapes: mediaShapes.shapes, slots, route: projectRoute }
+  const session = useProjectSession(snapshot, pendingAssets > 0, (state, records) => {
+    const next = { ...editorDefaults, ...state.settings }
+    hydrateVersion.current += 1
+    colorSettings.current = { color: next.color, intensity: next.intensity, effects: next.effects }
+    genreSettings.current = { color: next.color, genre: next.genre, rainbow: next.rainbow }
+    setLegacyDraft(false)
+    setSettings(next)
+    setProjectRoute(state.route)
+    setSlots(state.slots)
+    const byId = new Map(records.map(record => [record.metadata.id, record]))
+    for (const kind of ['audio', 'background', 'logo'] as const) assignAsset(kind, byId.get(state.slots[kind] ?? ''))
+    mediaShapes.restore(state.shapes, records.filter(record => record.metadata.mediaType !== 'audio') as import('./mediaShapes').MediaAssetRecord[])
+  })
+
+  useEffect(() => {
+    if (session.project) setLegacyDraft(false)
+  }, [session.project])
+
+  useEffect(() => () => {
+    for (const url of Object.values(primaryUrls.current)) if (url) URL.revokeObjectURL(url)
+    primaryUrls.current = {}
+  }, [])
+
+  function importFile(event: ChangeEvent<HTMLInputElement>, kind: AssetKind) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (file) void trackAssetImport(() => storeAsset(file, kind))
+  }
+
+  async function storeAsset(file: File, kind: AssetKind) {
+    const generation = hydrateVersion.current
+    const sequence = ++slotRequests.current[kind]
+    try {
+      const record = prepareMedia(file)
+      const type = record.metadata.mediaType
+      if ((kind === 'audio' && type !== 'audio') || (kind === 'background' && type === 'audio') ||
+          (kind === 'logo' && type !== 'image' && type !== 'gif')) {
+        throw new Error('O formato selecionado não é compatível com este campo.')
+      }
+      await putMedia(record)
+      if (generation !== hydrateVersion.current || sequence !== slotRequests.current[kind]) return
+      assignAsset(kind, record)
+      setSlots(previous => ({ ...previous, [kind]: record.metadata.id }))
+      setNotice('Mídia carregada')
+    } catch (error) {
+      setNotice(storageError(error))
+    }
+  }
+
+  const removeAsset = (kind: AssetKind) => {
+    slotRequests.current[kind] += 1
+    assignAsset(kind)
+    setSlots(previous => {
+      const next = { ...previous }
+      delete next[kind]
+      return next
+    })
     setNotice('Asset removido')
   }
 
@@ -467,8 +459,8 @@ function App() {
       return
     }
     const output = document.createElement('canvas')
-    output.width = visualizer.width || stage.clientWidth
-    output.height = visualizer.height || stage.clientHeight
+    output.width = Math.max(1, Math.round(stage.clientWidth * (window.devicePixelRatio || 1)))
+    output.height = Math.max(1, Math.round(stage.clientHeight * (window.devicePixelRatio || 1)))
     const context = output.getContext('2d')
     if (!context || !output.width || !output.height || !stage.clientWidth || !stage.clientHeight) {
       setNotice('Não foi possível preparar a imagem para exportação')
@@ -491,7 +483,17 @@ function App() {
       tint.addColorStop(1, '#1d004522')
       context.fillStyle = tint
       context.fillRect(0, 0, output.width, output.height)
-      context.drawImage(visualizer, 0, 0, output.width, output.height)
+      if (!scene3D && scene.layers.length) {
+        const exportData = new Uint8Array(analyserRef.current?.frequencyBinCount ?? 256)
+        if (analyserRef.current) readVisualizerFrequencyData(analyserRef.current, exportData, effects.audio, effects.symmetry)
+        const exportScene = { ...scene, layers: effects.particles ? scene.layers : scene.layers.filter(layer => layer.type !== 'particles') }
+        const sceneOutput = document.createElement('canvas')
+        sceneOutput.width = output.width; sceneOutput.height = output.height
+        const sceneContext = sceneOutput.getContext('2d')
+        if (!sceneContext) throw new Error('Não foi possível preparar as camadas da exportação')
+        renderScene(sceneContext, exportScene, exportData, output.width, output.height, performance.now(), effects)
+        context.drawImage(sceneOutput, 0, 0)
+      } else context.drawImage(visualizer, 0, 0, output.width, output.height)
       const logo = stage.querySelector<HTMLImageElement>('.logo')
       if (logo?.complete && logo.naturalWidth > 0) {
         const logoWidth = output.width * 150 / stage.clientWidth
@@ -512,6 +514,10 @@ function App() {
 
   return (
     <AppShell
+      settings={settings}
+      onSetting={setSettings}
+      library={{ session, snapshot, importing: pendingAssets > 0, onRemoveMedia: mediaShapes.forgetAsset }}
+      onEditorRoute={setProjectRoute}
       audioRef={audioRef}
       stageRef={stageRef}
       canvasRef={canvasRef}
@@ -590,7 +596,6 @@ function App() {
               color={color}
               secondaryColor={visualizerConfig.secondaryColor}
               sensitivity={sensitivity}
-              particles={effects.particles}
               bloom={effects.glow}
               cameraMovement={effects.camera}
               rainbow={rainbow}
@@ -785,3 +790,4 @@ function App() {
 }
 
 export default App
+

@@ -28,6 +28,9 @@ type Props = Pick<
   | 'onImportAsset'
   | 'onRemoveAsset'
 > & {
+  editorBusy: boolean
+  zoom: number
+  onZoomChange: (zoom: number) => void
   active: boolean
   scene3DActive: boolean
   sceneOverlay: ReactNode
@@ -49,6 +52,9 @@ const effectLabels = {
 
 export default function ConceptArtMode({
   active,
+  editorBusy,
+  zoom,
+  onZoomChange,
   scene3DActive,
   sceneOverlay,
   threeControls,
@@ -112,7 +118,7 @@ export default function ConceptArtMode({
   }
 
   return (
-    <section className="concept-art content" hidden={!active} aria-hidden={!active}>
+    <section className="concept-art content" inert={editorBusy} hidden={!active} aria-hidden={!active}>
       <header>
         <div>
           <span className="overline">RESPAWN RECORDS / CONCEPT ART MODE</span>
@@ -175,6 +181,8 @@ export default function ConceptArtMode({
 
         <div className="concept-preview">
           {active && <PreviewCard
+            zoom={zoom}
+            onZoomChange={onZoomChange}
             stageRef={stageRef}
             canvasRef={canvasRef}
             onPreviewTargetMounted={onPreviewTargetMounted}

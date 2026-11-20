@@ -1,3 +1,5 @@
+import { listMedia, putMedia } from './libraryStore'
+
 export const mediaShapeTypes = ['circle', 'rectangle', 'rounded-rectangle', 'ellipse', 'triangle', 'hexagon'] as const
 export type MediaShapeType = typeof mediaShapeTypes[number]
 export type MediaFit = 'contain' | 'cover' | 'fill'
@@ -103,68 +105,10 @@ export function detectMediaType(file: File): MediaType | null {
   return null
 }
 
-const databaseName = 'respawn-visualizer-media'
-const objectStoreName = 'media-assets'
-const databaseVersion = 1
-
-function openMediaDatabase(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    if (!('indexedDB' in window)) {
-      reject(new Error('Este navegador não oferece armazenamento local para mídia.'))
-      return
-    }
-
-    const request = indexedDB.open(databaseName, databaseVersion)
-    request.onupgradeneeded = () => {
-      if (!request.result.objectStoreNames.contains(objectStoreName)) {
-        request.result.createObjectStore(objectStoreName, { keyPath: 'metadata.id' })
-      }
-    }
-    request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(request.error ?? new Error('Não foi possível abrir o armazenamento de mídia.'))
-  })
-}
-
-export async function saveMediaAsset(record: MediaAssetRecord): Promise<void> {
-  const database = await openMediaDatabase()
-  try {
-    await new Promise<void>((resolve, reject) => {
-      const transaction = database.transaction(objectStoreName, 'readwrite')
-      transaction.objectStore(objectStoreName).put(record)
-      transaction.oncomplete = () => resolve()
-      transaction.onerror = () => reject(transaction.error ?? new Error('Não foi possível salvar o arquivo de mídia.'))
-      transaction.onabort = () => reject(transaction.error ?? new Error('O salvamento do arquivo de mídia foi cancelado.'))
-    })
-  } finally {
-    database.close()
-  }
-}
+export const saveMediaAsset = (record: MediaAssetRecord) => putMedia(record)
 
 export async function loadMediaAssets(): Promise<MediaAssetRecord[]> {
-  const database = await openMediaDatabase()
-  try {
-    return await new Promise<MediaAssetRecord[]>((resolve, reject) => {
-      const request = database.transaction(objectStoreName, 'readonly').objectStore(objectStoreName).getAll()
-      request.onsuccess = () => resolve(request.result as MediaAssetRecord[])
-      request.onerror = () => reject(request.error ?? new Error('Não foi possível recuperar a biblioteca de mídia.'))
-    })
-  } finally {
-    database.close()
-  }
-}
-
-export async function deleteMediaAsset(assetId: string): Promise<void> {
-  const database = await openMediaDatabase()
-  try {
-    await new Promise<void>((resolve, reject) => {
-      const transaction = database.transaction(objectStoreName, 'readwrite')
-      transaction.objectStore(objectStoreName).delete(assetId)
-      transaction.oncomplete = () => resolve()
-      transaction.onerror = () => reject(transaction.error ?? new Error('Não foi possível remover o arquivo de mídia.'))
-    })
-  } finally {
-    database.close()
-  }
+  return (await listMedia()).filter((record): record is MediaAssetRecord => record.metadata.mediaType !== 'audio')
 }
 
 const shapePaths: Record<MediaShapeType, string> = {
