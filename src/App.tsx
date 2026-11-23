@@ -1,3 +1,4 @@
+import { readByteSpectrum } from './audioSampling'
 import { resizePreviewCanvas, usePreviewQuality } from './previewQuality'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
@@ -19,7 +20,7 @@ import { prepareMedia, putMedia, storageError } from './libraryStore'
 import type { EditorSnapshot, StoredMedia } from './libraryStore'
 
 function readVisualizerFrequencyData(analyser: AnalyserNode, array: Uint8Array<ArrayBuffer>, audioReactive: boolean, symmetry: boolean) {
-  analyser.getByteFrequencyData(array)
+  readByteSpectrum(analyser, array)
   if (!audioReactive) {
     array.fill(0)
     return
@@ -505,7 +506,7 @@ function App() {
       link.href = output.toDataURL('image/png')
       link.download = 'respawn-visualizer-preview.png'
       link.click()
-      setNotice('Preview exportado como PNG; GIFs e vídeos são capturados no frame atual')
+      setNotice((settings.glowAutomation.enabled || settings.multiReactivity.bindings.some(b=>b.enabled)) ? 'PNG exportado com automação 2D/mídia; filtros da composição, Concert Stage e Bloom não são incluídos. GIF/vídeo: frame atual.' : 'Preview exportado como PNG; GIFs e vídeos são capturados no frame atual')
     } catch (error) {
       console.error('Falha ao exportar o preview com Media Shapes:', error)
       setNotice('Não foi possível exportar o preview. Verifique se os arquivos de mídia ainda estão disponíveis.')

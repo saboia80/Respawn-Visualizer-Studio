@@ -1,7 +1,9 @@
+import { readByteSpectrum } from '../audioSampling'
+import { reactivityGain } from '../multiReactivity'
+import { glowGain } from '../glowAutomation'
 import { previewParticleCount } from '../particleRendering'
 import { resizePreviewCanvas, usePreviewQuality } from '../previewQuality'
 import { useEffect, useRef } from 'react'
-import { drawCircularSpectrum } from '../sceneRenderer'
 
 export type ConcertEffectSettings = {
   enabled: boolean
@@ -13,7 +15,6 @@ export type ConcertEffectSettings = {
 export type ConcertEffects = {
   lasers: ConcertEffectSettings
   smoke: ConcertSmokeSettings
-  flashes: ConcertEffectSettings
   fire: ConcertEffectSettings
 }
 
@@ -47,7 +48,6 @@ export const defaultConcertStageSettings: ConcertStageSettings = {
   effects: {
     lasers: { enabled: true, intensity: 72, color: '#ff45df', speed: 82 },
     smoke: { enabled: true, intensity: 62, color: '#b8c5d8', speed: 38, side: 'both' },
-    flashes: { enabled: true, intensity: 68, color: '#fff3df', speed: 100 },
     fire: { enabled: true, intensity: 82, color: '#ff642e', speed: 85 },
   },
   composition: {
@@ -69,7 +69,6 @@ type Props = {
   sensitivity: number
   intensity: number
   effects: ConcertEffects
-  composition: ConcertComposition
   onSignalLevel: (level: number) => void
 }
 
@@ -94,9 +93,6 @@ type FireParticle = {
   lifetime: number
   phase: number
 }
-
-const effectNames = ['lasers', 'smoke', 'flashes', 'fire'] as const
-type EffectName = typeof effectNames[number]
 
 function colorChannels(color: string) {
   const value = Number.parseInt(color.replace('#', ''), 16)
@@ -154,14 +150,13 @@ export default function ConcertStageCanvas({
   sensitivity,
   intensity,
   effects,
-  composition,
   onSignalLevel,
 }: Props) {
   const quality = usePreviewQuality()
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const settingsRef = useRef({ analyser, playing, sensitivity, intensity, effects, composition })
+  const settingsRef = useRef({ analyser, playing, sensitivity, intensity, effects })
   const signalCallbackRef = useRef(onSignalLevel)
-  settingsRef.current = { analyser, playing, sensitivity, intensity, effects, composition }
+  settingsRef.current = { analyser, playing, sensitivity, intensity, effects }
   signalCallbackRef.current = onSignalLevel
 
   useEffect(() => {
@@ -180,7 +175,6 @@ export default function ConcertStageCanvas({
     let bassBaseline = 0
     let beatCooldown = 0
     let dropCooldown = 0
-    let beatPulse = 0
     let dropPulse = 0
     let fireSpawnRemainder = 0
     let cachedSmokeColor = ''
@@ -236,7 +230,7 @@ export default function ConcertStageCanvas({
       context.save()
       context.globalCompositeOperation = 'screen'
       context.shadowColor = color
-      context.shadowBlur = 12 + strength * 18
+      context.shadowBlur = (12 + strength * 18) * glowGain('visualizer')
       context.fillStyle = gradient
       context.beginPath()
       context.moveTo(originX + normalX * originWidth, originY + normalY * originWidth)
@@ -303,30 +297,6 @@ export default function ConcertStageCanvas({
       context.restore()
     }
 
-    const drawRing = (width: number, height: number, level: number, data: Uint8Array, effectIntensity: number, sensitivity: number, composition: ConcertComposition) => {
-      if (!composition.ringEnabled) return
-      context.save()
-      context.globalCompositeOperation = 'screen'
-      drawCircularSpectrum(context, {
-        data,
-        width,
-        height,
-        x: composition.ringX,
-        y: composition.ringY,
-        size: 55 * composition.ringScale / 100,
-        count: 64,
-        color: composition.ringColor,
-        opacity: effectIntensity * (0.22 + level * 0.52),
-        sensitivity: sensitivity / 64,
-        symmetry: true,
-        glow: true,
-        level,
-        thickness: composition.ringThickness,
-        geometryScale: Math.min(width, height) / 360,
-      })
-      context.restore()
-    }
-
     const drawFrame = (now: number) => {
       const settings = settingsRef.current
       const width = cssWidth
@@ -340,7 +310,7 @@ export default function ConcertStageCanvas({
         audioData = new Uint8Array(analyserNow.frequencyBinCount)
       }
 
-      if (analyserNow && settings.playing) analyserNow.getByteFrequencyData(audioData)
+      if (analyserNow && settings.playing) readByteSpectrum(analyserNow, audioData)
       else audioData.fill(0)
 
       const sampleRate = analyserNow?.context.sampleRate ?? 44100
@@ -361,15 +331,12 @@ export default function ConcertStageCanvas({
       const level = Math.min(1, (bass + mid + treble) / 3)
       beatCooldown = Math.max(0, beatCooldown - delta)
       dropCooldown = Math.max(0, dropCooldown - delta)
-      const flashSpeed = 0.25 + settings.effects.flashes.speed / 100 * 1.75
-      beatPulse *= Math.exp(-delta / (0.16 / flashSpeed))
       dropPulse *= Math.exp(-delta / 0.72)
 
       const bassRise = bass - previousBass
       const beat = settings.playing && beatCooldown === 0 && bass > 0.16 && bassRise > Math.max(0.035, bassBaseline * 0.18)
       const drop = beat && dropCooldown === 0 && bass > Math.max(0.36, bassBaseline * 1.6) && bassRise > 0.12
       if (beat) {
-        beatPulse = 1
         beatCooldown = 0.22
       }
       if (drop) {
@@ -387,8 +354,8 @@ export default function ConcertStageCanvas({
       context.clearRect(0, 0, width, height)
       const globalIntensity = settings.intensity / 100
       const laser = settings.effects.lasers
-      if (laser.enabled) {
-        const strength = laser.intensity / 100 * globalIntensity * (0.42 + mid * 0.6 + treble * 0.28)
+      if (laser.enabled && reactivityGain('concert.lasers')>0) {
+        const strength = laser.intensity / 100 * globalIntensity * Math.min(4,reactivityGain('concert.lasers')) * (0.42 + mid * 0.6 + treble * 0.28)
         const laserSpeed = 0.18 + laser.speed / 100 * 1.1
         const emitters = [0.12, 0.28, 0.72, 0.88]
         emitters.forEach((sourceX, index) => {
@@ -400,16 +367,16 @@ export default function ConcertStageCanvas({
       }
 
       const smoke = settings.effects.smoke
-      if (smoke.enabled) {
+      if (smoke.enabled && reactivityGain('concert.smoke')>0) {
         drawSmoke(width, height, delta, time, {
           ...smoke,
-          intensity: smoke.intensity * globalIntensity,
+          intensity: smoke.intensity * globalIntensity * Math.min(4,reactivityGain('concert.smoke')),
         }, level)
       }
 
       const fire = settings.effects.fire
-      if (fire.enabled) {
-        const fireIntensity = fire.intensity / 100 * globalIntensity
+      if (fire.enabled && reactivityGain('concert.fire')>0) {
+        const fireIntensity = fire.intensity / 100 * globalIntensity * Math.min(4,reactivityGain('concert.fire'))
         const fireSpeed = 0.25 + fire.speed / 100 * 1.75
         const spawnRate = (12 + bass * 56 + dropPulse * 120) * fireIntensity * fireSpeed * fireDensity
         fireSpawnRemainder += delta * spawnRate
@@ -475,21 +442,6 @@ export default function ConcertStageCanvas({
         context.restore()
       } else {
         fireParticles.length = 0
-      }
-
-      drawRing(width, height, level, audioData, globalIntensity, settings.sensitivity, settings.composition)
-
-      const flashes = settings.effects.flashes
-      if (flashes.enabled && beatPulse > 0.01) {
-        const flashOpacity = Math.min(0.28, beatPulse * flashes.intensity / 100 * globalIntensity * 0.34)
-        context.save()
-        context.globalCompositeOperation = 'screen'
-        const flash = context.createRadialGradient(width * 0.5, height * 0.58, 0, width * 0.5, height * 0.58, Math.max(width, height) * 0.8)
-        flash.addColorStop(0, rgba(flashes.color, flashOpacity))
-        flash.addColorStop(1, rgba(flashes.color, 0))
-        context.fillStyle = flash
-        context.fillRect(0, 0, width, height)
-        context.restore()
       }
 
       frame = requestAnimationFrame(drawFrame)

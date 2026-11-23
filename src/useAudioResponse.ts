@@ -1,75 +1,66 @@
-import { useEffect, useState } from 'react'
+import { compileGlow, glowRuntime } from './glowAutomation'
+import { availableTargets, legacyBinding, LEGACY_ID, ReactivityEngine, multiRuntime, reactivityGain, syncLegacy, targetKey } from './multiReactivity'
+import { readFloatSpectrum, readTimeSignal, samplingStats } from './audioSampling'
+import { useEffect, useMemo, useState, useRef } from 'react'
 import type { AppShellProps } from './components/AppShell'
-import { bands, normalizeBand, smoothResponse } from './audioDSP'
+import { bands, normalizeBand } from './audioDSP'
 
-export const audioDiagnostics = { source: '', raw: 0, thresholded: 0, smoothed: 0, final: 1, connected: false, test: null as number | null }
-
-export function useAudioResponse(props: AppShellProps) {
-  const [studio, setStudio] = useState<AnalyserNode | null>(null)
-  useEffect(() => {
-    if (!props.analyser) { setStudio(null); return }
-    const node = props.analyser.context.createAnalyser()
-    node.fftSize = 4096
-    // Pull the analysis branch without adding any audible output.
-    const silent = props.analyser.context.createGain()
-    silent.gain.value = 0
-    props.analyser.connect(node); node.connect(silent); silent.connect(props.analyser.context.destination)
-    setStudio(node)
-    return () => { props.analyser?.disconnect(node); node.disconnect(); silent.disconnect() }
-  }, [props.analyser])
-  const c = props.settings.audioStudio
-  useEffect(() => {
-    let frame = 0, last = performance.now(), envelope = 0, previous = 0
-    let targetNode: HTMLElement | null = null, previousFilter = ''
-    const data = new Float32Array(studio?.frequencyBinCount || 0)
-    if (studio) studio.smoothingTimeConstant = Math.max(0, Math.min(.99, c.smoothing))
-    const releaseTarget = () => {
-      if (targetNode) { targetNode.style.filter = previousFilter; delete targetNode.dataset.audioValue }
-      targetNode = null
-    }
-    const draw = () => {
-      const now = performance.now(), dt = Math.min(.1, (now - last) / 1000); last = now
-      const audio = props.audioRef.current, time = audio?.currentTime || 0
-      const active = c.enabled && props.stageRef.current?.isConnected && audio && !audio.paused && !audio.ended && c.mediaId === props.library.snapshot.slots.audio
-      let raw = 0
-      if (active) {
-        if (c.source === 'beat' || c.source === 'drop') {
-          raw = c.markers.some(m => m.kind === c.source && !isLegacyGrid(m) && (c.automatic || m.confirmed) && time >= m.time && time - m.time < .12) ? 1 : 0
-        } else if (studio) {
-          studio.getFloatFrequencyData(data)
-          const band = bands[Math.max(0, ['sub','bass','lowmid','mid','highmid','treble'].indexOf(c.source))]
-          raw = normalizeBand(data, studio.context.sampleRate, studio.fftSize, band[0], band[1], c.floor, 1)
-        }
-      }
-      const scaled = Math.min(1, raw * c.sensitivity)
-      const gated = scaled > c.threshold ? (scaled - c.threshold) / Math.max(.001, 1 - c.threshold) : 0
-      const input = active ? (c.invert ? 1 - gated : gated) : 0
-      if (!active || Math.abs(time - previous) > .25) envelope = input
-      else envelope = smoothResponse(input, envelope, dt, c.attack, c.release)
-      previous = time
-      const value = audioDiagnostics.test !== null ? 1 + audioDiagnostics.test * (c.max - 1) : active ? c.min + (c.max - c.min) * envelope : 1
-      const node = props.stageRef.current
-      if (node !== targetNode) { releaseTarget(); targetNode = node; previousFilter = node?.style.filter || '' }
-      const enabled = c.enabled || audioDiagnostics.test !== null
-      if (node) {
-        const quantized = Math.round(value * 500) / 500
-        const filter = enabled && Math.abs(quantized - 1) > .001 ? `${previousFilter} ${c.destination === 'glow' ? `drop-shadow(0 0 ${Math.max(0,quantized-1)*30}px #a855f7)` : `brightness(${quantized})`}`.trim() : previousFilter
-        if (node.style.filter !== filter) node.style.filter = filter
-        node.dataset.audioValue = String(value)
-      }
-      Object.assign(audioDiagnostics, { source: c.source, raw, thresholded: gated, smoothed: envelope, final: value, connected: !!node?.isConnected })
-      frame = requestAnimationFrame(draw)
-    }
-    draw()
-    return () => { cancelAnimationFrame(frame); releaseTarget(); audioDiagnostics.connected = false }
-  }, [c, studio, props.library.snapshot.slots.audio])
-  return studio
+export const audioSignals={bands:[0,0,0,0,0,0],rms:0}
+export const audioDiagnostics={source:'',raw:0,thresholded:0,smoothed:0,final:1,connected:false,test:null as number|null,monitorFrequency:false}
+export function useAudioResponse(props:AppShellProps){
+ const [studio,setStudio]=useState<AnalyserNode|null>(null)
+ useEffect(()=>{
+  if(!props.analyser){setStudio(null);return}
+  const node=props.analyser.context.createAnalyser();node.fftSize=4096
+  const silent=props.analyser.context.createGain();silent.gain.value=0
+  props.analyser.connect(node);node.connect(silent);silent.connect(props.analyser.context.destination);setStudio(node)
+  return()=>{props.analyser?.disconnect(node);node.disconnect();silent.disconnect()}
+ },[props.analyser])
+ const c=props.settings.audioStudio,g=props.settings.glowAutomation,m=props.settings.multiReactivity,mediaId=props.library.snapshot.slots.audio||''
+ const automation=useMemo(()=>compileGlow(g,c.markers,mediaId,c.bpm,c.offset),[g,c.markers,c.bpm,c.offset,mediaId])
+ const bindings=useMemo(()=>{const rows=syncLegacy(m.bindings,c);return rows.some(b=>b.legacy)?rows:[...rows,legacyBinding(c)]},[m,c])
+ const projectId=props.library.session.project?.id||''
+ const clock=useRef<{engine:ReactivityEngine|null;projectId:string;mediaId:string;time:number}>({engine:null,projectId:'',mediaId:'',time:0})
+ const engine=useMemo(()=>new ReactivityEngine(bindings,c,mediaId,clock.current.projectId===projectId&&clock.current.mediaId===mediaId?clock.current.engine??undefined:undefined),[bindings,c,mediaId,projectId])
+ const connectionKeys=JSON.stringify(availableTargets(props.settings,props.library.snapshot.shapes,props.library.snapshot.route).map(x=>targetKey(x.target,x.shapeId)))
+ const connections=useMemo(()=>new Set<string>(JSON.parse(connectionKeys)),[connectionKeys])
+ useEffect(()=>{
+  glowRuntime.targets=new Set(g.targets);multiRuntime.diagnostics.clear()
+  for(const row of engine.rows)multiRuntime.diagnostics.set(row.binding.id,row.diagnostic)
+  let frame=0,last=performance.now(),previousTime=clock.current.time,reset=!clock.current.engine||clock.current.projectId!==projectId||clock.current.mediaId!==mediaId,targetNode:HTMLElement|null=null,previousFilter=''
+  const fft=new Float32Array(studio?.frequencyBinCount||0),wave=new Float32Array(studio?.fftSize||0)
+  clock.current={engine,projectId,mediaId,time:previousTime}
+  const usable=engine.rows.filter(r=>r.binding.enabled&&connections.has(targetKey(r.binding.target,r.binding.shapeId))&&(!r.binding.legacy||c.mediaId===mediaId))
+  const hasFrequency=usable.some(r=>['sub','bass','lowmid','mid','highmid','treble'].includes(r.binding.source)),hasRms=usable.some(r=>r.binding.source==='rms')
+  if(studio)studio.smoothingTimeConstant=c.smoothing
+  const audio=props.audioRef.current,seek=()=>{reset=true};audio?.addEventListener('seeking',seek)
+  const releaseTarget=()=>{if(targetNode){targetNode.style.filter=previousFilter;delete targetNode.dataset.audioValue;delete targetNode.dataset.glowValue;delete targetNode.dataset.multiBrightness;delete targetNode.dataset.multiGlow}targetNode=null}
+  const draw=()=>{
+   const start=multiRuntime.measure?performance.now():0,now=performance.now(),dt=Math.min(.1,(now-last)/1000);last=now
+   const node=props.stageRef.current,time=audio?.currentTime||0,matching=c.mediaId===mediaId
+   const playing=!!audio&&!audio.paused&&!audio.ended&&!!mediaId&&!!node?.isConnected
+   const beforeFft=samplingStats.float,beforeTime=samplingStats.time
+   const needFft=playing&&studio&&(hasFrequency||audioDiagnostics.monitorFrequency)
+   if(needFft){readFloatSpectrum(studio,fft);for(let i=0;i<6;i++)audioSignals.bands[i]=normalizeBand(fft,studio.context.sampleRate,studio.fftSize,bands[i][0],bands[i][1],c.floor,1)}else audioSignals.bands.fill(0)
+   audioSignals.rms=0
+   if(playing&&studio&&hasRms){readTimeSignal(studio,wave);let sum=0;for(let i=0;i<wave.length;i++)sum+=wave[i]*wave[i];audioSignals.rms=Math.min(1,Math.sqrt(sum/wave.length))}
+   glowRuntime.enabled=g.enabled;glowRuntime.time=time;glowRuntime.value=g.enabled?(matching||g.source==='manual'?automation.evaluate(time):g.base):0
+   engine.step(time,dt,playing,!!mediaId,reset||time<previousTime-.01||Math.abs(time-previousTime)>.25,audioSignals,connections,audioDiagnostics.test,matching)
+   reset=false;previousTime=time;clock.current.time=time
+   if(node!==targetNode){releaseTarget();targetNode=node;previousFilter=node?.style.filter||''}
+   const brightness=reactivityGain('composition.brightness'),value=multiRuntime.diagnostics.get(LEGACY_ID),glowValue=reactivityGain('composition.glow')
+   const radius0=Math.max(0,Math.round(glowValue*500)/500-1)*30
+   const radius=g.enabled&&g.targets.includes('composition')?Math.round(Math.max(radius0,12)*glowRuntime.value*20)/20:radius0
+   if(node){const q=Math.round(brightness*500)/500,filter=`${previousFilter}${Math.abs(q-1)>.001?` brightness(${q})`:''}${radius>0?` drop-shadow(0 0 ${radius}px #a855f7)`:''}`.trim();if(node.style.filter!==filter)node.style.filter=filter
+    node.dataset.audioValue=String(value?.output??1);node.dataset.glowValue=String(glowRuntime.value);node.dataset.multiBrightness=String(brightness);node.dataset.multiGlow=String(glowValue)
+   }
+   Object.assign(audioDiagnostics,{source:c.source,raw:value?.raw??0,thresholded:value?.gated??0,smoothed:value?.smoothed??0,final:value?.output??1,connected:value?.connected??false})
+   multiRuntime.frames++;multiRuntime.fftReads+=samplingStats.float-beforeFft;multiRuntime.timeReads+=samplingStats.time-beforeTime;if(multiRuntime.measure)multiRuntime.updateMs+=performance.now()-start
+   frame=requestAnimationFrame(draw)
+  }
+  draw()
+  return()=>{cancelAnimationFrame(frame);audio?.removeEventListener('seeking',seek);releaseTarget();multiRuntime.gains.clear();multiRuntime.diagnostics.clear();glowRuntime.enabled=false;glowRuntime.value=0;audioDiagnostics.connected=false}
+ },[engine,connections,c,g,automation,studio,mediaId,projectId])
+ return studio
 }
-
-// v1.0 generated grid markers had UUID IDs, confidence=1 and confirmed=true.
-// Keep their data, label them as legacy grid rather than claiming detected attacks.
-export function isLegacyGrid(m: {kind:string;id:string;confidence:number;confirmed:boolean}) {
-  return m.kind === 'beat' && !m.id.startsWith('beat-') && m.confidence === 1 && m.confirmed
-}
-
-
+export function isLegacyGrid(m:{kind:string;id:string;confidence:number;confirmed:boolean}){return m.kind==='beat'&&!m.id.startsWith('beat-')&&m.confidence===1&&m.confirmed}

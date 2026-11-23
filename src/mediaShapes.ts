@@ -1,3 +1,5 @@
+import { reactivityGain } from './multiReactivity'
+import { glowGain } from './glowAutomation'
 import { listMedia, putMedia } from './libraryStore'
 
 export const mediaShapeTypes = ['circle', 'rectangle', 'rounded-rectangle', 'ellipse', 'triangle', 'hexagon'] as const
@@ -138,6 +140,7 @@ export function drawMediaShapesToCanvas(
     const asset = object?.querySelector<HTMLImageElement | HTMLVideoElement>('[data-media-asset]')
     if (!asset || (asset instanceof HTMLImageElement && (!asset.complete || asset.naturalWidth === 0)) || (asset instanceof HTMLVideoElement && asset.readyState < HTMLMediaElement.HAVE_CURRENT_DATA)) return
 
+    const automatedGlow = shape.glowIntensity * glowGain('media') * Math.min(4,reactivityGain('media.glow',shape.id))
     const objectWidth = stageBounds.width * shape.width / 100
     const objectHeight = stageBounds.height * shape.height / 100
     const centerX = stageBounds.width * shape.x / 100
@@ -146,13 +149,14 @@ export function drawMediaShapesToCanvas(
     context.save()
     context.translate(centerX, centerY)
     context.rotate(shape.rotation * Math.PI / 180)
+    const automatedScale=Math.min(4,reactivityGain('media.scale',shape.id));context.scale(automatedScale,automatedScale)
     context.scale(objectWidth / 100, objectHeight / 100)
-    context.globalAlpha = shape.opacity / 100
+    context.globalAlpha = Math.min(1,shape.opacity / 100 * reactivityGain('media.opacity',shape.id))
     context.globalCompositeOperation = shape.blendMode === 'normal' ? 'source-over' : shape.blendMode
     context.filter = shape.blur > 0 ? `blur(${shape.blur}px)` : 'none'
-    if (shape.shadow || shape.glowIntensity > 0) {
-      context.shadowColor = shape.glowIntensity > 0 ? shape.glowColor : '#000000'
-      context.shadowBlur = shape.glowIntensity * 0.12 + (shape.shadow ? 12 : 0)
+    if (shape.shadow || automatedGlow > 0) {
+      context.shadowColor = automatedGlow > 0 ? shape.glowColor : '#000000'
+      context.shadowBlur = automatedGlow * 0.12 + (shape.shadow ? 12 : 0)
       context.shadowOffsetY = shape.shadow ? 5 : 0
     }
     context.save()
@@ -169,11 +173,11 @@ export function drawMediaShapesToCanvas(
     }
     context.restore()
     if (shape.borderWidth > 0) {
-      context.globalAlpha = shape.borderOpacity / 100
+      context.globalAlpha = Math.min(1,shape.borderOpacity / 100 * reactivityGain('media.opacity',shape.id))
       context.strokeStyle = shape.borderColor
       context.lineWidth = shape.borderWidth * 100 / Math.min(objectWidth, objectHeight)
       context.shadowColor = shape.glowColor
-      context.shadowBlur = shape.glowIntensity * 0.12
+      context.shadowBlur = automatedGlow * 0.12
       context.stroke(path)
     }
     context.restore()

@@ -1,3 +1,5 @@
+import { reactivityGain } from './multiReactivity'
+import { glowGain } from './glowAutomation'
 import { previewParticleCount, particleDiagnostics } from './particleRendering'
 import type { PreviewQuality } from './previewQuality'
 import type { Effects } from './components/EffectsPanel'
@@ -37,6 +39,11 @@ export function renderScene(
   ctx.filter = effects.neon ? 'none' : 'saturate(0.55)'
   scene.layers.forEach((layer) => {
     if (layer.type === 'particles' && !effects.particles) return
+    const intensityGain = reactivityGain(layer.type==='particles'?'particles.intensity':'visualizer.intensity')
+    if(intensityGain===0)return
+    const scaleGain=layer.type==='particles'?1:Math.min(4,reactivityGain('visualizer.scale'))
+    if(scaleGain===0)return
+    if(scaleGain!==1){ctx.save();const x=width*layer.position.x/100,y=height*layer.position.y/100;ctx.translate(x,y);ctx.scale(scaleGain,scaleGain);ctx.translate(-x,-y)}
     const level = effects.audio ? energy(data, layer.audioBand) * layer.sensitivity : 0
     const glow = effects.glow
     if (layer.type === 'circular-spectrum') {
@@ -49,21 +56,24 @@ export function renderScene(
         size: layer.size.width,
         count: layer.animationSettings.count ?? 64,
         color: layer.color,
-        opacity: layer.opacity,
-        sensitivity: layer.sensitivity,
+        opacity: Math.min(1,layer.opacity * intensityGain),
+        sensitivity: layer.sensitivity * intensityGain,
         symmetry: effects.symmetry,
         glow,
         level,
         thickness: Math.max(1.5, width * 0.003),
+        previewQuality: particleQuality,
+        glowIntensity: glowGain('visualizer'),
       })
     }
     if (layer.type === 'spectrum-bars') {
-      drawBars(ctx, layer, level, data, width, height, effects.symmetry, glow)
+      drawBars(ctx, layer, level, data, width, height, effects.symmetry, glow, particleQuality)
     }
     if (layer.type === 'waveform') {
       drawWave(ctx, layer, level, data, width, height, time, effects.symmetry, glow)
     }
     if (layer.type === 'particles') drawParticles(ctx, layer, level, width, height, time, glow, particleQuality)
+    if(scaleGain!==1)ctx.restore()
   })
   ctx.restore()
 }
@@ -72,9 +82,9 @@ function style(ctx: CanvasRenderingContext2D, layer: SceneLayer, glow: boolean, 
   const color = layer.color === 'rainbow' ? `hsl(${(performance.now() / 18) % 360} 100% 62%)` : layer.color
   ctx.strokeStyle = color
   ctx.fillStyle = color
-  ctx.globalAlpha = layer.opacity
+  ctx.globalAlpha = Math.min(1,layer.opacity * reactivityGain(layer.type==='particles'?'particles.intensity':'visualizer.intensity'))
   ctx.shadowColor = color
-  ctx.shadowBlur = glow ? blur : 0
+  ctx.shadowBlur = glow ? blur * glowGain(layer.type === 'particles' ? 'particles' : 'visualizer') * (layer.type==='particles'?Math.min(4,reactivityGain('particles.glow')):1) : 0
 }
 
 type CircularSpectrumOptions = {
@@ -93,12 +103,14 @@ type CircularSpectrumOptions = {
   level: number
   thickness: number
   geometryScale?: number
+  previewQuality?: PreviewQuality
+  glowIntensity?: number
 }
 
 export function drawCircularSpectrum(ctx: CanvasRenderingContext2D, options: CircularSpectrumOptions) {
   const {
     data, width, height, x: xPercent, y: yPercent, size, count,
-    color, opacity, sensitivity, symmetry, glow, level, thickness, geometryScale = 1,
+    color, opacity, sensitivity, symmetry, glow, level, thickness, geometryScale = 1, previewQuality = 'quality', glowIntensity = 1,
   } = options
   const x = width * xPercent / 100
   const y = height * yPercent / 100
@@ -110,11 +122,13 @@ export function drawCircularSpectrum(ctx: CanvasRenderingContext2D, options: Cir
   ctx.fillStyle = ctx.strokeStyle
   ctx.globalAlpha = opacity
   ctx.shadowColor = ctx.strokeStyle
-  ctx.shadowBlur = glow ? (18 + level * 30) * geometryScale : 0
+  ctx.shadowBlur = glow ? (18 + level * 30) * geometryScale * glowIntensity : 0
   ctx.lineWidth = thickness * geometryScale
   ctx.beginPath()
   ctx.arc(x, y, radius, 0, Math.PI * 2)
   ctx.stroke()
+  const batchGlow = glow && previewQuality !== 'quality'
+  if (batchGlow) ctx.beginPath()
   for (let index = 0; index < count; index += 1) {
     const position = index / count
     const normalizedFrequency = symmetry ? Math.min(position * 2, (1 - position) * 2) : position
@@ -122,11 +136,12 @@ export function drawCircularSpectrum(ctx: CanvasRenderingContext2D, options: Cir
     const value = data.length ? data[bin] / 255 : 0
     const angle = index / count * Math.PI * 2 - (symmetry ? Math.PI / 2 : 0)
     const barLength = (6 + value * (24 + sensitivity * 46)) * geometryScale
-    ctx.beginPath()
+    if (!batchGlow) ctx.beginPath()
     ctx.moveTo(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius)
     ctx.lineTo(x + Math.cos(angle) * (radius + barLength), y + Math.sin(angle) * (radius + barLength))
-    ctx.stroke()
+    if (!batchGlow) ctx.stroke()
   }
+  if (batchGlow) ctx.stroke()
   ctx.restore()
 }
 
@@ -139,6 +154,7 @@ function drawBars(
   height: number,
   symmetry: boolean,
   glow: boolean,
+  previewQuality: PreviewQuality,
 ) {
   const count = layer.animationSettings.count ?? 32
   const base = height * layer.position.y / 100
@@ -147,17 +163,20 @@ function drawBars(
   const [bandStart, bandEnd] = frequencyRange(layer.audioBand, data.length)
   style(ctx, layer, glow, 10 + level * 25)
   ctx.lineWidth = Math.max(2, gap * 0.45)
+  const batchGlow = glow && previewQuality !== 'quality'
+  if (batchGlow) ctx.beginPath()
   for (let index = 0; index < count; index += 1) {
     const sourceIndex = symmetry ? Math.min(index, count - 1 - index) : index
     const normalizedFrequency = sourceIndex / (symmetry ? Math.ceil(count / 2) : count)
     const bin = Math.min(bandEnd - 1, bandStart + Math.floor(normalizedFrequency * (bandEnd - bandStart)))
     const value = data[bin] / 255
-    const barHeight = 4 + value * height * 0.2 * layer.sensitivity
-    ctx.beginPath()
+    const barHeight = 4 + value * height * 0.2 * layer.sensitivity * reactivityGain('visualizer.intensity')
+    if (!batchGlow) ctx.beginPath()
     ctx.moveTo(start + index * gap, base)
     ctx.lineTo(start + index * gap, base - barHeight)
-    ctx.stroke()
+    if (!batchGlow) ctx.stroke()
   }
+  if (batchGlow) ctx.stroke()
   ctx.globalAlpha = 1
 }
 
@@ -184,7 +203,7 @@ function drawWave(
     const amplitude = data[bin] / 255
     const x = position * width
     const y = height * layer.position.y / 100
-      + Math.sin(position * Math.PI * 12 + time * 0.002) * amplitude * height * 0.15 * layer.sensitivity
+      + Math.sin(position * Math.PI * 12 + time * 0.002) * amplitude * height * 0.15 * layer.sensitivity * reactivityGain('visualizer.intensity')
     if (index === 0) ctx.moveTo(x, y)
     else ctx.lineTo(x, y)
   }
@@ -208,16 +227,22 @@ function drawParticles(
     particleBuffers.set(layer, buffers)
   }
   style(ctx, layer, glow, 8 + level * 20)
+  const batch = glow && quality !== 'quality' && glowGain('particles') > 0 && reactivityGain('particles.glow') > 0
+  if (batch) ctx.beginPath()
   for (let i = 0; i < count; i++) {
     const start = particleDiagnostics.enabled ? performance.now() : 0
     const source = Math.floor(i * requested / count)
     const x = buffers.x[source] * width
     const y = height - ((time * .00005 * layer.animationSettings.speed + source / requested) % 1) * height
-    const radius = 1 + level * 4 + buffers.radius[source]
+    const radius = (1 + level * 4 + buffers.radius[source]) * Math.sqrt(Math.min(4,reactivityGain('particles.intensity')))
     const afterSimulation = particleDiagnostics.enabled ? performance.now() : 0
-    ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.fill()
+    if (!batch) ctx.beginPath()
+    else ctx.moveTo(x + radius, y)
+    ctx.arc(x, y, radius, 0, Math.PI * 2)
+    if (!batch) ctx.fill()
     if (particleDiagnostics.enabled) { simulationMs += afterSimulation - start; submissionMs += performance.now() - afterSimulation }
   }
+  if (batch) ctx.fill()
   if (particleDiagnostics.enabled) { particleDiagnostics.updates++; particleDiagnostics.drawn += count; particleDiagnostics.simulationMs += simulationMs; particleDiagnostics.submissionMs += submissionMs }
   ctx.globalAlpha = 1
 }

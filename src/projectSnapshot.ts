@@ -1,3 +1,5 @@
+import { multiDefaults, validateMulti } from './multiReactivity'
+import { glowDefaults, validateGlow } from './glowAutomation'
 import { audioDefaults } from './audioDSP'
 import type { Effects } from './components/EffectsPanel'
 import type { ParticleFormation, SpherePalette, VortexPalette, WavePalette } from './scenes/ParticleDance3D'
@@ -12,7 +14,7 @@ import type { VisualizerConfig } from './visualizerTypes'
 import { emptyScene } from './visualizerScene'
 import type { VisualizerScene } from './visualizerScene'
 
-export const editorDefaults = { audioStudio: audioDefaults,
+export const editorDefaults = { multiReactivity: multiDefaults, glowAutomation: glowDefaults, audioStudio: audioDefaults,
   volume: 80,
   muted: false,
   color: '#6d35ff',
@@ -152,10 +154,12 @@ export function validateSnapshot(value: unknown): EditorSnapshot {
         .some(palette => !oneOf(palette, ['cosmic', 'cyber', 'emerald', 'solar']))) throw new Error('Configurações do visualizer inválidas.')
   if ([complete.createZoom, complete.conceptZoom, complete.elementsZoom].some(zoom => zoom < 0.65 || zoom > 3) ||
       complete.particleCount < 0 || complete.particleCount > 150_000) throw new Error('Parâmetros do preview fora do intervalo.')
+  validateGlow(complete.glowAutomation)
   const audio = complete.audioStudio
   if (!Number.isFinite(audio.bpm) || audio.bpm < 0 || audio.bpm > 400 || audio.floor >= 0 || audio.floor < -120 || audio.smoothing < 0 || audio.smoothing > .99 || audio.min < 0 || audio.max < audio.min || audio.max > 10 || audio.sensitivity < 0 || audio.sensitivity > 10 || audio.threshold < 0 || audio.threshold > 1 || audio.attack < 0 || audio.release < 0 || audio.markers.length > 20000 ||
       !['sub','bass','lowmid','mid','highmid','treble','beat','drop'].includes(audio.source) || !['brightness','glow'].includes(audio.destination) ||
       audio.markers.some(m => !m || typeof m.id !== 'string' || !Number.isFinite(m.time) || m.time < 0 || !['beat','drop','custom'].includes(m.kind) || !Number.isFinite(m.confidence) || typeof m.confirmed !== 'boolean')) throw new Error('Configuração Audio Studio inválida.')
+  complete.multiReactivity = validateMulti(settings.multiReactivity, audio)
   const layerSample = { id: '', position: { x: 0, y: 0 }, size: { width: 0, height: 0 }, opacity: 0, sensitivity: 0, animationSettings: { speed: 0 } }
   if (complete.scene.layers.some(layer => !matches(layer, layerSample) ||
     (layer.animationSettings.count !== undefined && (!Number.isInteger(layer.animationSettings.count) ||

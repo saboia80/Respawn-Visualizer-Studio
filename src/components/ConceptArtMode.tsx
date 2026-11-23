@@ -43,10 +43,10 @@ type Props = Pick<
   onConcertStageSettingsChange: (settings: ConcertStageSettings) => void
 }
 
-const effectLabels = {
+const effectNames = ['lasers', 'smoke', 'fire'] as const
+const effectLabels: Record<(typeof effectNames)[number], string> = {
   lasers: 'Volumetric lasers',
   smoke: 'Atmospheric smoke',
-  flashes: 'Beat flashes',
   fire: 'Stage fire',
 } as const
 
@@ -98,12 +98,6 @@ export default function ConceptArtMode({
     })
   }
   const toggleEffect = (name: keyof ConcertEffects) => updateEffect(name, { enabled: !concertStageSettings.effects[name].enabled })
-  const updateComposition = (changes: Partial<ConcertStageSettings['composition']>) => {
-    onConcertStageSettingsChange({
-      ...concertStageSettings,
-      composition: { ...concertStageSettings.composition, ...changes },
-    })
-  }
   const updateSettings = (changes: Partial<ConcertStageSettings>) => {
     onConcertStageSettingsChange({ ...concertStageSettings, ...changes })
   }
@@ -162,8 +156,8 @@ export default function ConceptArtMode({
               <Control label="Reactivity" value={concertStageSettings.sceneReactivity} onChange={(value) => updateSettings({ sceneReactivity: value })} />
             )}
           </div>
-          <div className="concept-label">EFFECT STACK <span>{Object.values(concertStageSettings.effects).filter((effect) => effect.enabled).length}/4</span></div>
-          {(Object.keys(effectLabels) as (keyof ConcertEffects)[]).map((name) => (
+          <div className="concept-label">EFFECT STACK <span>{effectNames.filter((name) => concertStageSettings.effects[name].enabled).length}/{effectNames.length}</span></div>
+          {effectNames.map((name) => (
             <button
               className={`effect-row ${concertStageSettings.effects[name].enabled ? 'enabled' : ''}`}
               key={name}
@@ -172,7 +166,7 @@ export default function ConceptArtMode({
               onClick={() => toggleEffect(name)}
             >
               <span>{concertStageSettings.effects[name].enabled ? '✓' : ''}</span>
-              {name === 'lasers' ? '↗ ' : name === 'smoke' ? '✦ ' : name === 'flashes' ? '⚡ ' : '♨ '}
+              {name === 'lasers' ? '↗ ' : name === 'smoke' ? '✦ ' : '♨ '}
               {effectLabels[name]}
             </button>
           ))}
@@ -235,22 +229,7 @@ export default function ConceptArtMode({
             </div>
             <small className="signal-caption">{playing && analyser ? 'Measured live from audio spectrum' : 'Signal meter waits for audio playback'}</small>
           </div>
-          <div className="concept-card">
-            <h3>⌗ Ring composition</h3>
-            <label className="concept-toggle">
-              Reactive ring
-              <input type="checkbox" checked={concertStageSettings.composition.ringEnabled} onChange={(event) => updateComposition({ ringEnabled: event.target.checked })} />
-            </label>
-            <label className="concept-color">
-              Ring color
-              <input type="color" value={concertStageSettings.composition.ringColor} onChange={(event) => updateComposition({ ringColor: event.target.value })} />
-            </label>
-            <Control label="Position X" value={concertStageSettings.composition.ringX} onChange={(value) => updateComposition({ ringX: value })} />
-            <Control label="Position Y" value={concertStageSettings.composition.ringY} onChange={(value) => updateComposition({ ringY: value })} />
-            <Control label="Scale" value={concertStageSettings.composition.ringScale} onChange={(value) => updateComposition({ ringScale: value })} min={70} max={140} />
-            <Control label="Thickness" value={concertStageSettings.composition.ringThickness} onChange={(value) => updateComposition({ ringThickness: value })} min={1} max={8} step={0.5} suffix="px" />
-          </div>
-          {(Object.keys(effectLabels) as (keyof ConcertEffects)[]).map((name) => (
+          {effectNames.map((name) => (
             <details className="concept-card effect-settings" key={name}>
               <summary>{effectLabels[name]} settings</summary>
               <label className="concept-toggle">

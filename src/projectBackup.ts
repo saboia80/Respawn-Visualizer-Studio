@@ -60,7 +60,7 @@ export async function decodeBackup(file: Blob) {
     name: header.name.trim() as string,
     state: {
       ...state,
-      settings: {...state.settings, audioStudio: {...(state.settings.audioStudio as typeof import('./audioDSP').audioDefaults), mediaId: state.slots.audio ? ids.get(state.slots.audio)! : ''}},
+      settings: {...state.settings, glowAutomation: {...(state.settings.glowAutomation as typeof import('./glowAutomation').glowDefaults), frequencyMediaId: (state.settings.glowAutomation as typeof import('./glowAutomation').glowDefaults).frequencyMediaId === state.slots.audio ? ids.get(state.slots.audio)! : ''}, audioStudio: {...(state.settings.audioStudio as typeof import('./audioDSP').audioDefaults), mediaId: state.slots.audio ? ids.get(state.slots.audio)! : ''}},
       slots: Object.fromEntries(Object.entries(state.slots).map(([slot, id]) => [slot, ids.get(id)!])),
       shapes: state.shapes.map(shape => ({ ...shape, assetId: shape.assetId ? ids.get(shape.assetId)! : null })),
     },

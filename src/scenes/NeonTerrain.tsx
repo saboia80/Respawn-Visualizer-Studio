@@ -1,7 +1,9 @@
+import { readByteSpectrum } from '../audioSampling'
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { Bloom, EffectComposer } from '@react-three/postprocessing'
+import { EffectComposer } from '@react-three/postprocessing'
+import Bloom from '../components/AutomatedBloom'
 
 export type TerrainPalette = 'cosmic' | 'cyber' | 'emerald' | 'solar'
 
@@ -141,7 +143,7 @@ export default function NeonTerrain({
   }, [])
 
   useFrame((state, delta) => {
-    analyser.getByteFrequencyData(frequencyData)
+    readByteSpectrum(analyser, frequencyData)
     if (!audioReactive) frequencyData.fill(0)
     let bass = 0
     let mid = 0

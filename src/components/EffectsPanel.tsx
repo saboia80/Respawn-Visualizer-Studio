@@ -19,7 +19,6 @@ type EffectsPanelProps = {
 const effectNames: [EffectKey, string][] = [
   ['audio', 'Audio Reactive'],
   ['symmetry', 'Symmetry'],
-  ['particles', 'Particles'],
   ['reflection', 'Reflection'],
   ['glow', 'Glow'],
   ['parallax', 'Depth / Parallax'],

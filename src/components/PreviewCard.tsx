@@ -133,12 +133,8 @@ export default function PreviewCard({
             data-scene-reactive={concertStageSettings.sceneAudioReactive ? 'on' : 'off'}
             style={{
               '--preview-zoom-2d': previewZoom,
-              '--preview-zoom-origin-x': isConcertStage && concertStageSettings.composition.ringEnabled
-                ? `${concertStageSettings.composition.ringX}%`
-                : '50%',
-              '--preview-zoom-origin-y': isConcertStage && concertStageSettings.composition.ringEnabled
-                ? `${concertStageSettings.composition.ringY}%`
-                : '50%',
+              '--preview-zoom-origin-x': '50%',
+              '--preview-zoom-origin-y': '50%',
               ...(isConcertStage ? {
                 '--scene-reactive-scale': 1 + sceneReactiveEnergy * 0.06,
                 '--scene-reactive-brightness': 1 + sceneReactiveEnergy * 0.35,
@@ -191,7 +187,6 @@ export default function PreviewCard({
                     sensitivity={concertStageSettings.sensitivity}
                     intensity={concertStageSettings.intensity}
                     effects={concertStageSettings.effects}
-                    composition={concertStageSettings.composition}
                     onSignalLevel={updateSignalLevel}
                   />
                   {sceneOverlay}

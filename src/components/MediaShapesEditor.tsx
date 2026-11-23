@@ -1,3 +1,6 @@
+import { readByteSpectrum } from '../audioSampling'
+import { reactivityGain } from '../multiReactivity'
+import { glowGain } from '../glowAutomation'
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react'
 import type { ChangeEvent } from 'react'
@@ -208,9 +211,13 @@ function ShapeStage({
   currentRef.current = props
 
   useEffect(() => {
-    if (!props.active || !props.analyser) return
-    const data = new Uint8Array(props.analyser.frequencyBinCount)
+    if (!props.active) return
+    const data = new Uint8Array(props.analyser?.frequencyBinCount ?? 0)
     const smooth = new Map<string, number>()
+    const neutralized = new Set<string>()
+    const setStyle = (element: HTMLElement, key: string, value: string) => {
+      if (element.style.getPropertyValue(key) !== value) element.style.setProperty(key, value)
+    }
     const previous = new Map<string, number>()
     let frame = 0
     let last = performance.now()
@@ -218,11 +225,33 @@ function ShapeStage({
       const current = currentRef.current
       const delta = Math.min(0.05, (now - last) / 1000)
       last = now
-      if (current.playing) current.analyser?.getByteFrequencyData(data)
+      if (current.playing && current.analyser) readByteSpectrum(current.analyser, data)
       else data.fill(0)
       current.shapes.forEach((shape) => {
         const element = elementRefs.current.get(shape.id)
-        if (!element || shape.animation.reaction === 'none' || shape.animation.source === 'none') return
+        if (!element || !shape.visible) return
+        const gain = glowGain('media') * Math.min(4,reactivityGain('media.glow',shape.id))
+        setStyle(element, '--multi-scale', String(Math.min(4,reactivityGain('media.scale',shape.id))))
+        setStyle(element, '--multi-opacity', String(reactivityGain('media.opacity',shape.id)))
+        setStyle(element, '--automation-media-gain', String(gain))
+        const reactiveGlow = shape.animation.reaction === 'glow' && shape.animation.source !== 'none' ? parseFloat(element.style.getPropertyValue('--reaction-glow-blur')) || 0 : 0
+        const halo = gain > 0 && (shape.glowIntensity > 0 || reactiveGlow > 0) ? `drop-shadow(0 0 calc((${shape.glowIntensity * .12}px + var(--reaction-glow-blur, 0px)) * var(--automation-media-gain, 1)) var(--media-glow-color, ${shape.glowColor}))` : ''
+        const filter = `${halo}${shape.shadow ? ' drop-shadow(0 5px 12px #0009)' : ''}`.trim() || 'none'
+        setStyle(element, 'filter', filter)
+        const border = element.querySelector<SVGElement>('.media-shape-border')
+        if (border) {
+          const borderFilter = gain > 0 && (shape.glowIntensity > 0 || reactiveGlow > 0) && (shape.borderWidth > 0 || shape.animation.reaction === 'border') ? '' : 'none'
+          if (border.style.filter !== borderFilter) border.style.filter = borderFilter
+        }
+        if (shape.animation.reaction === 'none' || shape.animation.source === 'none') {
+          if (!neutralized.has(shape.id)) {
+            const neutral = { '--reaction-scale':'1', '--reaction-glow-blur':'0px', '--reaction-border':'0px', '--reaction-rotation':'0deg', '--reaction-opacity':'1' }
+            for (const [key,value] of Object.entries(neutral)) if (element.style.getPropertyValue(key) !== value) element.style.setProperty(key,value)
+            smooth.delete(shape.id); previous.delete(shape.id); neutralized.add(shape.id)
+          }
+          return
+        }
+        neutralized.delete(shape.id)
         let value = 0
         if (shape.animation.source === 'beat') {
           const bass = frequencyAverage(data, 0, 0.18)
@@ -241,11 +270,17 @@ function ShapeStage({
         const next = prior + (target - prior) * (1 - Math.exp(-delta / tau))
         smooth.set(shape.id, next)
         const amount = next * shape.animation.intensity / 100
-        element.style.setProperty('--reaction-scale', shape.animation.reaction === 'scale' ? String(1 + amount * 0.25) : '1')
-        element.style.setProperty('--reaction-glow-blur', `${shape.animation.reaction === 'glow' ? amount * 10 : 0}px`)
-        element.style.setProperty('--reaction-border', `${shape.animation.reaction === 'border' ? amount * 12 : 0}px`)
-        element.style.setProperty('--reaction-rotation', `${shape.animation.reaction === 'rotation' ? amount * 8 : 0}deg`)
-        element.style.setProperty('--reaction-opacity', String(shape.animation.reaction === 'opacity' ? Math.max(0.2, 1 - amount * 0.55) : 1))
+        setStyle(element, '--reaction-scale', shape.animation.reaction === 'scale' ? String(1 + amount * 0.25) : '1')
+        const glowBlur = shape.animation.reaction === 'glow' ? Math.round(amount * 200) / 20 : 0
+        setStyle(element, '--reaction-glow-blur', `${glowBlur}px`)
+        if (shape.animation.reaction === 'glow') {
+          const halo = gain > 0 && (shape.glowIntensity > 0 || glowBlur > 0) ? `drop-shadow(0 0 calc((${shape.glowIntensity * .12}px + var(--reaction-glow-blur, 0px)) * var(--automation-media-gain, 1)) var(--media-glow-color, ${shape.glowColor}))` : ''
+          const filter = `${halo}${shape.shadow ? ' drop-shadow(0 5px 12px #0009)' : ''}`.trim() || 'none'
+          setStyle(element, 'filter', filter)
+        }
+        setStyle(element, '--reaction-border', `${shape.animation.reaction === 'border' ? amount * 12 : 0}px`)
+        setStyle(element, '--reaction-rotation', `${shape.animation.reaction === 'rotation' ? amount * 8 : 0}deg`)
+        setStyle(element, '--reaction-opacity', String(shape.animation.reaction === 'opacity' ? Math.max(0.2, 1 - amount * 0.55) : 1))
       })
       frame = requestAnimationFrame(tick)
     }
@@ -302,7 +337,7 @@ function ShapeStage({
         const asset = shape.assetId ? props.assets.find((item) => item.id === shape.assetId) : undefined
         const url = shape.assetId ? props.assetUrls[shape.assetId] : undefined
         const selected = shape.id === props.selectedId
-        const imageStyle = { objectFit: shape.fit, opacity: shape.opacity / 100, mixBlendMode: shape.blendMode, filter: shape.blur ? `blur(${shape.blur}px)` : undefined } as CSSProperties
+        const imageStyle = { objectFit: shape.fit, opacity: `clamp(0, calc(${shape.opacity / 100} * var(--multi-opacity, 1)), 1)`, mixBlendMode: shape.blendMode, filter: shape.blur ? `blur(${shape.blur}px)` : undefined } as CSSProperties
         return (
           <div
             key={shape.id}
@@ -311,13 +346,13 @@ function ShapeStage({
             data-shape-id={shape.id}
             style={{
               left: `${shape.x}%`, top: `${shape.y}%`, width: `${shape.width}%`, height: `${shape.height}%`,
-              zIndex: index + 1, opacity: `var(--reaction-opacity, 1)`, transform: `translate(-50%, -50%) rotate(calc(${shape.rotation}deg + var(--reaction-rotation, 0deg)))`,
-              filter: `drop-shadow(0 0 calc(${shape.glowIntensity * 0.12}px + var(--reaction-glow-blur, 0px)) var(--media-glow-color, ${shape.glowColor}))${shape.shadow ? ' drop-shadow(0 5px 12px #0009)' : ''}`,
+              zIndex: index + 1, opacity: `var(--reaction-opacity, 1)`, transform: `translate(-50%, -50%) rotate(calc(${shape.rotation}deg + var(--reaction-rotation, 0deg))) scale(var(--multi-scale, 1))`,
+              filter: (shape.glowIntensity > 0 || shape.shadow || (shape.animation.source !== 'none' && shape.animation.reaction === 'glow')) ? `drop-shadow(0 0 calc(${shape.glowIntensity * 0.12}px + var(--reaction-glow-blur, 0px)) var(--media-glow-color, ${shape.glowColor}))${shape.shadow ? ' drop-shadow(0 5px 12px #0009)' : ''}` : undefined,
               mixBlendMode: shape.blendMode,
               '--media-glow': `${shape.glowIntensity * 0.12}px`,
               '--media-glow-color': shape.glowColor,
               '--media-border-width': `${shape.borderWidth}px`,
-              '--media-border-opacity': String(shape.borderOpacity / 100),
+              '--media-border-opacity': `calc(${shape.borderOpacity / 100} * var(--multi-opacity, 1))`,
             } as CSSProperties}
             hidden={!shape.visible}
             onPointerDown={(event) => moveStart(shape, event)}
@@ -329,7 +364,7 @@ function ShapeStage({
                 : url && !failedMedia.has(url) ? <img onError={()=>{if(url)setFailedMedia(current=>new Set([...current,url]))}} data-media-asset={asset?.id} src={url} alt={shape.name} draggable={false} style={{ ...imageStyle, opacity: 1 }} />
                   : <div className="media-shape-empty">{shape.assetId ? 'Media unavailable · reconnect' : 'Import media to fill shape'}</div>}
             </div>
-            <svg className="media-shape-border" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <svg style={{filter: shape.borderWidth === 0 && shape.animation.reaction !== 'border' || shape.glowIntensity === 0 && (shape.animation.source === 'none' || shape.animation.reaction !== 'glow') ? 'none' : undefined}} className="media-shape-border" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
               <path d={shapePaths[shape.shape]} vectorEffect="non-scaling-stroke" fill="none" stroke={shape.borderColor} style={{ strokeOpacity: 'var(--media-border-opacity)', strokeWidth: 'var(--media-border-width)' }} />
             </svg>
             {selected && !shape.locked && (

@@ -1,7 +1,9 @@
+import { readByteSpectrum } from '../audioSampling'
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { Bloom, EffectComposer } from '@react-three/postprocessing'
+import { EffectComposer } from '@react-three/postprocessing'
+import Bloom from '../components/AutomatedBloom'
 
 const bandEnergy = (data: Uint8Array, from: number, to: number) => {
   const start = Math.floor(data.length * from)
@@ -137,7 +139,7 @@ export function NeonEqualizerRings({
   useEffect(() => () => texture.dispose(), [texture])
 
   useFrame((state) => {
-    analyser.getByteFrequencyData(data)
+    readByteSpectrum(analyser, data)
     if (!audioReactive) data.fill(0)
     const geometry = points.current?.geometry
     if (!geometry) return

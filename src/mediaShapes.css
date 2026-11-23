@@ -441,7 +441,7 @@
   height: 100%;
   overflow: visible;
   pointer-events: none;
-  filter: drop-shadow(0 0 calc(var(--media-glow, 0px) + var(--reaction-glow-blur, 0px)) var(--media-glow-color, transparent));
+  filter: drop-shadow(0 0 calc((var(--media-glow, 0px) + var(--reaction-glow-blur, 0px)) * var(--automation-media-gain, 1)) var(--media-glow-color, transparent));
 }
 
 .media-shape-border path {

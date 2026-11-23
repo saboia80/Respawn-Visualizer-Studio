@@ -60,14 +60,13 @@ Estilo cyberpunk/synthwave, com cores neon azul, rosa e roxo.
 ## Concept Art Mode — Concert Stage
 - Concert Stage renderizado em Canvas 2D com `requestAnimationFrame` e `ResizeObserver`; a animação é suspensa fora da aba.
 - O `AnalyserNode` existente separa graves, médios e agudos com suavização e detecção de transientes; indicadores mostram estado sem sinal até o áudio estar tocando.
-- Efeitos independentes: feixes volumétricos de laser em perspectiva sem linha transversal animada, fumaça procedural com seleção de lado esquerdo/direito/ambos, flashes de batida e partículas de fogo, com ativação, cor, intensidade e velocidade configuráveis.
-- Anel reativo reutiliza o desenho do Circular Spectrum 2D (círculo-base e barras radiais), com espectro espelhado pelo eixo vertical para manter a mesma resposta musical nos lados esquerdo e direito; posição X/Y, escala e espessura são ajustáveis, e as barras reativas e o glow acompanham proporcionalmente o tamanho do palco.
+- Efeitos independentes: feixes volumétricos de laser em perspectiva sem linha transversal animada, fumaça procedural com seleção de lado esquerdo/direito/ambos e partículas de fogo, com ativação, cor, intensidade e velocidade configuráveis.
 - Scene Asset pode reagir ao áudio com intensidade configurável; o fundo pulsa em escala, brilho e saturação usando o sinal suavizado do analisador já existente.
-- O preview da rota Elements usa o mesmo Concert Stage e compartilha as configurações de efeitos, anel e reatividade do Scene Asset com Concept Art; as Media Shapes permanecem editáveis sobre o visualizer.
+- O preview da rota Elements usa o mesmo Concert Stage e compartilha as configurações de efeitos e reatividade do Scene Asset com Concept Art; as Media Shapes permanecem editáveis sobre o visualizer.
 - O preview do Concept Stage possui controle para entrar em tela cheia, que some enquanto o preview está ampliado; a saída é feita pela tecla Esc.
 - Create, Concept Art e Elements compartilham os mesmos elementos 2D, cena 3D e estado de ativação. Apenas o preview da rota ativa é montado e os loops de desenho são reconectados ao palco ao navegar; as rotas reutilizam o componente de preview com palco 16:9, ações, tela cheia e transporte compartilhados.
-- O zoom de arraste do preview transforma a composição visual como um conjunto, mantendo background e moldura fixos; no Concept Art, usa o centro do anel reativo como ponto de origem quando ele está ativo.
-- O canvas de efeitos do Concert Stage permanece visível e em primeiro plano sobre o visualizer 3D; as regras de visibilidade do canvas 2D padrão não ocultam Ring composition, lasers, smoke, beat flashes ou stage fire.
+- O zoom de arraste do preview transforma a composição visual como um conjunto, mantendo background e moldura fixos; no Concept Art, usa o centro do palco como ponto de origem.
+- O canvas de efeitos do Concert Stage permanece visível e em primeiro plano sobre o visualizer 3D; as regras de visibilidade do canvas 2D padrão não ocultam lasers, smoke ou stage fire.
 - A tela de preview do Create permanece montada, embora oculta durante o Concept Art, para preservar os canvases e efeitos 2D ao navegar; o áudio também permanece conectado ao `MediaElementAudioSourceNode`.
 
 ## Navegação

@@ -1,9 +1,11 @@
+import { readByteSpectrum } from '../audioSampling'
 import { previewParticleCount } from '../particleRendering'
 import { usePreviewQuality } from '../previewQuality'
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { Bloom, EffectComposer } from '@react-three/postprocessing'
+import { EffectComposer } from '@react-three/postprocessing'
+import Bloom from '../components/AutomatedBloom'
 
 export type ParticleFormation = 'galaxy' | 'sphere' | 'wave' | 'wave-travel' | 'vortex'
 export type VortexPalette = 'cosmic' | 'cyber' | 'emerald' | 'solar'
@@ -130,7 +132,7 @@ function GalaxyField({
 
   useFrame((state, delta) => {
     if (!active) return
-    analyser.getByteFrequencyData(data)
+    readByteSpectrum(analyser, data)
     if (!audioReactive) data.fill(0)
     const bandAverage = (from: number, to: number) => {
       const start = Math.floor(data.length * from)
@@ -338,7 +340,7 @@ function SphereField({
 
   useFrame((state, delta) => {
     if (!active) return
-    analyser.getByteFrequencyData(data)
+    readByteSpectrum(analyser, data)
     if (!audioReactive) data.fill(0)
     const bandAverage = (from: number, to: number) => {
       const start = Math.floor(data.length * from)
@@ -536,7 +538,7 @@ function WaveField({
   useFrame((state) => {
     if (!active || !visible) return
     const now = state.clock.elapsedTime
-    analyser.getByteFrequencyData(data)
+    readByteSpectrum(analyser, data)
     if (!audioReactive) data.fill(0)
     const bass = energy(data, 0, 0.2) * audioSensitivity
     const mid = energy(data, 0.2, 0.7) * audioSensitivity
@@ -709,7 +711,7 @@ function VortexField({
   useFrame((state) => {
     if (!visible) return
     const now = state.clock.elapsedTime
-    analyser.getByteFrequencyData(data)
+    readByteSpectrum(analyser, data)
     if (!audioReactive) data.fill(0)
     const bassEnd = Math.max(1, Math.floor(data.length * 0.15))
     const midEnd = Math.max(bassEnd + 1, Math.floor(data.length * 0.5))
@@ -810,7 +812,7 @@ function ParticleField({ analyser, primaryColor, sensitivity, formation, count, 
   }, [count, formation])
 
   useFrame((_, delta) => {
-    analyser.getByteFrequencyData(data)
+    readByteSpectrum(analyser, data)
     const mid = energy(data, 0.18, 0.55)
     if (cameraMovement && points.current) {
       points.current.rotation.y += delta * (0.08 + mid * 0.45) * movementSpeed
