@@ -1,4 +1,5 @@
 import type { ChangeEvent } from 'react'
+import SyncedBackgroundVideo from './SyncedBackgroundVideo'
 
 export type AssetKind = 'audio' | 'background' | 'logo'
 
@@ -8,6 +9,8 @@ type ProjectAssetsPanelProps = {
   backgroundName: string
   backgroundUrl: string
   backgroundType: 'image' | 'video' | ''
+  playing: boolean
+  time: number
   logoName: string
   logoUrl: string
   onImport: (event: ChangeEvent<HTMLInputElement>, kind: AssetKind) => void
@@ -20,6 +23,8 @@ export default function ProjectAssetsPanel({
   backgroundName,
   backgroundUrl,
   backgroundType,
+  playing,
+  time,
   logoName,
   logoUrl,
   onImport,
@@ -42,7 +47,7 @@ export default function ProjectAssetsPanel({
         </div>
         <span className="asset-name">{backgroundName}</span>
         {backgroundUrl && (backgroundType === 'video'
-          ? <video className="asset-thumb" src={backgroundUrl} muted autoPlay loop />
+          ? <SyncedBackgroundVideo className="asset-thumb" src={backgroundUrl} playing={playing} time={time} />
           : <img className="asset-thumb" src={backgroundUrl} alt="Prévia do background" />)}
       </div>
       <div className="asset-item">

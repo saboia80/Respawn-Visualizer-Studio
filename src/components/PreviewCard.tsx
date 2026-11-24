@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode, RefObject } from 'react'
 import ConcertStageCanvas from './ConcertStageCanvas'
 import type { ConcertStageSettings } from './ConcertStageCanvas'
+import SyncedBackgroundVideo from './SyncedBackgroundVideo'
 import TransportControls from './TransportControls'
 
 type PreviewCardProps = {
@@ -172,7 +173,7 @@ export default function PreviewCard({
             onPointerCancel={() => { zoomDrag.current = null }}
             onLostPointerCapture={() => { zoomDrag.current = null }}
           >
-            {backgroundType === 'video' && <video src={backgroundUrl} autoPlay muted loop playsInline />}
+            {backgroundType === 'video' && <SyncedBackgroundVideo src={backgroundUrl} playing={playing} time={time} />}
             {backgroundType === 'image' && <img src={backgroundUrl} alt="Background" />}
             <div className={isConcertStage ? 'concept-vignette' : 'preview-tint'} />
             <div className="preview-zoom-content">

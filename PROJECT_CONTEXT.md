@@ -51,6 +51,7 @@ Estilo cyberpunk/synthwave, com cores neon azul, rosa e roxo.
 ## Funcionalidades da versão 1
 - Importar arquivos de áudio
 - Importar imagem ou vídeo de fundo
+- Vídeos de background mudos e em loop acompanham play, pause e a posição atual do áudio.
 - Preencher a área de visualização com o fundo escolhido
 - Visualizador circular reativo a graves, médios e agudos
 - Controles de cores, intensidade e sensibilidade

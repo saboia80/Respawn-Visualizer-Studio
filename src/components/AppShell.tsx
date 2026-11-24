@@ -230,6 +230,8 @@ export default function AppShell(props: AppShellProps) {
               backgroundName={props.backgroundName}
               backgroundUrl={props.backgroundUrl}
               backgroundType={props.backgroundType}
+              playing={props.playing}
+              time={props.time}
               logoName={props.logoName}
               logoUrl={props.logoUrl}
               onImport={props.onImportAsset}

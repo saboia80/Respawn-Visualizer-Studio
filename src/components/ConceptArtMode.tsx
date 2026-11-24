@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { ChangeEvent, ReactNode } from 'react'
 import type { AppShellProps } from './AppShell'
 import PreviewCard from './PreviewCard'
+import SyncedBackgroundVideo from './SyncedBackgroundVideo'
 import type { ConcertStageSettings, ConcertEffects, ConcertEffectSettings, ConcertSmokeSide } from './ConcertStageCanvas'
 import '../conceptArt.css'
 
@@ -128,7 +129,7 @@ export default function ConceptArtMode({
           <div className="scene-asset">
             {backgroundUrl
               ? backgroundType === 'video'
-                ? <video src={backgroundUrl} muted autoPlay loop playsInline />
+                ? <SyncedBackgroundVideo src={backgroundUrl} playing={playing} time={time} />
                 : <img src={backgroundUrl} alt={backgroundName || 'Imported scene'} />
               : <div className="scene-asset-placeholder" aria-hidden="true">＋</div>}
             <div>
