@@ -1,4 +1,5 @@
 import { multiDefaults, validateMulti } from './multiReactivity'
+import type { GlowConfig } from './glowAutomation'
 import { glowDefaults, validateGlow } from './glowAutomation'
 import { audioDefaults } from './audioDSP'
 import type { Effects } from './components/EffectsPanel'
@@ -14,7 +15,7 @@ import type { VisualizerConfig } from './visualizerTypes'
 import { emptyScene } from './visualizerScene'
 import type { VisualizerScene } from './visualizerScene'
 
-export const editorDefaults = { multiReactivity: multiDefaults, glowAutomation: glowDefaults, audioStudio: audioDefaults,
+export const editorDefaults = { multiReactivity: multiDefaults, glowAutomation: glowDefaults as GlowConfig, audioStudio: audioDefaults,
   volume: 80,
   muted: false,
   color: '#6d35ff',
@@ -161,7 +162,9 @@ export function validateSnapshot(value: unknown): EditorSnapshot {
       audio.markers.some(m => !m || typeof m.id !== 'string' || !Number.isFinite(m.time) || m.time < 0 || !['beat','drop','custom'].includes(m.kind) || !Number.isFinite(m.confidence) || typeof m.confirmed !== 'boolean')) throw new Error('Configuração Audio Studio inválida.')
   complete.multiReactivity = validateMulti(settings.multiReactivity, audio)
   const layerSample = { id: '', position: { x: 0, y: 0 }, size: { width: 0, height: 0 }, opacity: 0, sensitivity: 0, animationSettings: { speed: 0 } }
-  if (complete.scene.layers.some(layer => !matches(layer, layerSample) ||
+  if (new Set(complete.scene.layers.map(l=>l.id)).size!==complete.scene.layers.length) throw new Error('IDs de camadas duplicados.')
+  if (complete.scene.layers.some(layer => !layer.id || (layer.name!==undefined&&(typeof layer.name!=='string'||layer.name.length>160)) || (layer.visible!==undefined&&typeof layer.visible!=='boolean') || (layer.staticGlow!==undefined&&typeof layer.staticGlow!=='boolean') || !matches(layer, layerSample) ||
+    (layer.animationSettings.direction !== undefined && !oneOf(layer.animationSettings.direction, ['top-to-bottom', 'bottom-to-top'])) ||
     (layer.animationSettings.count !== undefined && (!Number.isInteger(layer.animationSettings.count) ||
       layer.animationSettings.count < 0 || layer.animationSettings.count > 8192)))) {
     throw new Error('Camada do visualizer inválida.')

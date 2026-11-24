@@ -1,5 +1,4 @@
-import { reactivityGain } from './multiReactivity'
-import { glowGain } from './glowAutomation'
+import { reactivityGain, resolvedGlow } from './multiReactivity'
 import { listMedia, putMedia } from './libraryStore'
 
 export const mediaShapeTypes = ['circle', 'rectangle', 'rounded-rectangle', 'ellipse', 'triangle', 'hexagon'] as const
@@ -140,7 +139,7 @@ export function drawMediaShapesToCanvas(
     const asset = object?.querySelector<HTMLImageElement | HTMLVideoElement>('[data-media-asset]')
     if (!asset || (asset instanceof HTMLImageElement && (!asset.complete || asset.naturalWidth === 0)) || (asset instanceof HTMLVideoElement && asset.readyState < HTMLMediaElement.HAVE_CURRENT_DATA)) return
 
-    const automatedGlow = shape.glowIntensity * glowGain('media') * Math.min(4,reactivityGain('media.glow',shape.id))
+    const automatedGlow = shape.glowIntensity * resolvedGlow('media',shape.id)
     const objectWidth = stageBounds.width * shape.width / 100
     const objectHeight = stageBounds.height * shape.height / 100
     const centerX = stageBounds.width * shape.x / 100

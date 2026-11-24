@@ -1,3 +1,4 @@
+import MultiReactivityPanel from './MultiReactivityPanel'
 import AudioStudio, { useAudioResponse } from './AudioStudio'
 import { useEffect, useState } from 'react'
 import type { ChangeEvent, Dispatch, ReactNode, RefObject, SetStateAction } from 'react'
@@ -15,6 +16,8 @@ import { getAppRoute, getAppRouteById } from '../appRoutes'
 import type { AppRouteId } from '../appRoutes'
 
 export type AppShellProps = {
+  routingSelection?: string
+  onRoutingSelection?: (value:string)=>void
   library: Omit<LibraryProps, 'onOpen'>
   settings: typeof editorDefaults
   onSetting: Dispatch<SetStateAction<typeof editorDefaults>>
@@ -75,6 +78,8 @@ export default function AppShell(props: AppShellProps) {
     props.onSetting(previous => ({ ...previous, [key]: value }))
   }
   const studioAnalyser = useAudioResponse(props)
+  const [routingOpen,setRoutingOpen]=useState(false)
+  useEffect(()=>{const open=()=>setRoutingOpen(true);window.addEventListener('respawn-routing-open',open);return()=>window.removeEventListener('respawn-routing-open',open)},[])
   const { session } = props.library
 
   useEffect(() => {
@@ -138,6 +143,7 @@ export default function AppShell(props: AppShellProps) {
         concertStageSettings={concertStageSettings}
         onConcertStageSettingsChange={value => set('concertStageSettings', value)}
       />
+      {['create','concept-art','elements'].includes(activeRoute)&&<aside className={"routing-dock"+(routingOpen?' expanded':'')}><button aria-expanded={routingOpen} onClick={()=>setRoutingOpen(x=>!x)}>{routingOpen?'Close Audio Routing':'Audio Routing'}</button>{routingOpen&&<MultiReactivityPanel props={props}/>}</aside>}
       {activeRoute === 'audio' ? <AudioStudio {...props} analyser={studioAnalyser} /> : activeRoute === 'library' ? <Library {...props.library} onOpen={navigate} /> :
       <section inert={session.busy} className={`content ${isElementsRoute ? 'elements-page' : ''}`} hidden={activeRoute === 'concept-art'}>
         <header>

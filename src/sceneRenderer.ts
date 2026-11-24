@@ -1,4 +1,4 @@
-import { reactivityGain } from './multiReactivity'
+import { reactivityGain, resolvedGlow, isHighlighted } from './multiReactivity'
 import { glowGain } from './glowAutomation'
 import { previewParticleCount, particleDiagnostics } from './particleRendering'
 import type { PreviewQuality } from './previewQuality'
@@ -33,15 +33,16 @@ export function renderScene(
   time: number,
   effects: SceneEffects,
   particleQuality: PreviewQuality = 'quality',
+  highlight = false,
 ) {
   ctx.clearRect(0, 0, width, height)
   ctx.save()
   ctx.filter = effects.neon ? 'none' : 'saturate(0.55)'
   scene.layers.forEach((layer) => {
-    if (layer.type === 'particles' && !effects.particles) return
-    const intensityGain = reactivityGain(layer.type==='particles'?'particles.intensity':'visualizer.intensity')
+    if (layer.visible===false || layer.type === 'particles' && !effects.particles) return
+    const intensityGain = reactivityGain(layer.type==='particles'?'particles.intensity':'visualizer.intensity',layer.id)
     if(intensityGain===0)return
-    const scaleGain=layer.type==='particles'?1:Math.min(4,reactivityGain('visualizer.scale'))
+    const scaleGain=layer.type==='particles'?1:Math.min(4,reactivityGain('visualizer.scale',layer.id))
     if(scaleGain===0)return
     if(scaleGain!==1){ctx.save();const x=width*layer.position.x/100,y=height*layer.position.y/100;ctx.translate(x,y);ctx.scale(scaleGain,scaleGain);ctx.translate(-x,-y)}
     const level = effects.audio ? energy(data, layer.audioBand) * layer.sensitivity : 0
@@ -61,9 +62,9 @@ export function renderScene(
         symmetry: effects.symmetry,
         glow,
         level,
-        thickness: Math.max(1.5, width * 0.003),
+        thickness: Math.max(1.5, width * 0.003) * Math.sqrt(Math.min(4,intensityGain)),
         previewQuality: particleQuality,
-        glowIntensity: glowGain('visualizer'),
+        glowIntensity: glowGain('visualizer',layer.id,layer.staticGlow===false?0:1),
       })
     }
     if (layer.type === 'spectrum-bars') {
@@ -74,6 +75,7 @@ export function renderScene(
     }
     if (layer.type === 'particles') drawParticles(ctx, layer, level, width, height, time, glow, particleQuality)
     if(scaleGain!==1)ctx.restore()
+    if(highlight&&isHighlighted(layer.id)){ctx.save();ctx.shadowBlur=0;ctx.globalAlpha=1;ctx.strokeStyle='#f5c7ff';ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.strokeRect(width*(layer.position.x-layer.size.width/2)/100,height*(layer.position.y-layer.size.height/2)/100,width*layer.size.width/100,height*layer.size.height/100);ctx.restore()}
   })
   ctx.restore()
 }
@@ -82,9 +84,9 @@ function style(ctx: CanvasRenderingContext2D, layer: SceneLayer, glow: boolean, 
   const color = layer.color === 'rainbow' ? `hsl(${(performance.now() / 18) % 360} 100% 62%)` : layer.color
   ctx.strokeStyle = color
   ctx.fillStyle = color
-  ctx.globalAlpha = Math.min(1,layer.opacity * reactivityGain(layer.type==='particles'?'particles.intensity':'visualizer.intensity'))
+  ctx.globalAlpha = Math.min(1,layer.opacity * reactivityGain(layer.type==='particles'?'particles.intensity':'visualizer.intensity',layer.id))
   ctx.shadowColor = color
-  ctx.shadowBlur = glow ? blur * glowGain(layer.type === 'particles' ? 'particles' : 'visualizer') * (layer.type==='particles'?Math.min(4,reactivityGain('particles.glow')):1) : 0
+  ctx.shadowBlur = glow ? blur * (layer.type==='particles'?resolvedGlow('particles',layer.id,layer.staticGlow===false?0:1):glowGain('visualizer',layer.id,layer.staticGlow===false?0:1)) : 0
 }
 
 type CircularSpectrumOptions = {
@@ -170,7 +172,7 @@ function drawBars(
     const normalizedFrequency = sourceIndex / (symmetry ? Math.ceil(count / 2) : count)
     const bin = Math.min(bandEnd - 1, bandStart + Math.floor(normalizedFrequency * (bandEnd - bandStart)))
     const value = data[bin] / 255
-    const barHeight = 4 + value * height * 0.2 * layer.sensitivity * reactivityGain('visualizer.intensity')
+    const barHeight = (4 + value * height * 0.2 * layer.sensitivity) * reactivityGain('visualizer.intensity',layer.id)
     if (!batchGlow) ctx.beginPath()
     ctx.moveTo(start + index * gap, base)
     ctx.lineTo(start + index * gap, base - barHeight)
@@ -193,7 +195,7 @@ function drawWave(
 ) {
   const [bandStart, bandEnd] = frequencyRange(layer.audioBand, data.length)
   style(ctx, layer, glow, 14 + level * 20)
-  ctx.lineWidth = 2
+  ctx.lineWidth = 2 * Math.sqrt(Math.min(4,reactivityGain('visualizer.intensity',layer.id)))
   ctx.beginPath()
   const pointCount = 128
   for (let index = 0; index <= pointCount; index += 1) {
@@ -203,7 +205,7 @@ function drawWave(
     const amplitude = data[bin] / 255
     const x = position * width
     const y = height * layer.position.y / 100
-      + Math.sin(position * Math.PI * 12 + time * 0.002) * amplitude * height * 0.15 * layer.sensitivity * reactivityGain('visualizer.intensity')
+      + Math.sin(position * Math.PI * 12 + time * 0.002) * amplitude * height * 0.15 * layer.sensitivity * reactivityGain('visualizer.intensity',layer.id)
     if (index === 0) ctx.moveTo(x, y)
     else ctx.lineTo(x, y)
   }
@@ -227,14 +229,17 @@ function drawParticles(
     particleBuffers.set(layer, buffers)
   }
   style(ctx, layer, glow, 8 + level * 20)
-  const batch = glow && quality !== 'quality' && glowGain('particles') > 0 && reactivityGain('particles.glow') > 0
+  const batch = glow && quality !== 'quality' && resolvedGlow('particles',layer.id,layer.staticGlow===false?0:1) > 0
   if (batch) ctx.beginPath()
   for (let i = 0; i < count; i++) {
     const start = particleDiagnostics.enabled ? performance.now() : 0
     const source = Math.floor(i * requested / count)
     const x = buffers.x[source] * width
-    const y = height - ((time * .00005 * layer.animationSettings.speed + source / requested) % 1) * height
-    const radius = (1 + level * 4 + buffers.radius[source]) * Math.sqrt(Math.min(4,reactivityGain('particles.intensity')))
+    const progress = (time * .00005 * layer.animationSettings.speed + source / requested) % 1
+    const y = (layer.animationSettings.direction ?? 'bottom-to-top') === 'top-to-bottom'
+      ? progress * height
+      : (1 - progress) * height
+    const radius = (1 + level * 4 + buffers.radius[source]) * Math.sqrt(Math.min(4,reactivityGain('particles.intensity',layer.id)))
     const afterSimulation = particleDiagnostics.enabled ? performance.now() : 0
     if (!batch) ctx.beginPath()
     else ctx.moveTo(x + radius, y)

@@ -74,7 +74,7 @@ Estilo cyberpunk/synthwave, com cores neon azul, rosa e roxo.
 - A navegação atualiza o endereço sem recarregar a aplicação e suporta carregamento direto de rotas e histórico voltar/avançar do navegador.
 
 ## Media Shapes 1.0
-- A seção Elements oferece camadas de Circle, Rectangle, Rounded Rectangle, Ellipse, Triangle e Hexagon, preenchidas com PNG/JPG/WebP, GIF ou MP4/WebM.
+- A seção Elements oferece camadas de Circle, Rectangle, Rounded Rectangle, Ellipse, Triangle e Hexagon, preenchidas com PNG/JPG/WebP, GIF ou MP4/WebM. O elemento 2D Particles permite escolher o sentido do movimento vertical.
 - Imagens e vídeos são armazenados no IndexedDB; as propriedades das camadas e suas coordenadas normalizadas são armazenadas no `localStorage` do navegador. Referências quebradas podem ser reconectadas pelo inspector.
 - As camadas incluem máscara, arraste, alças de redimensionamento e rotação, bloqueio, visibilidade, ordem, opacidade, ajuste de mídia, borda, glow, sombra, blur, blend mode e controles de reação ao `AnalyserNode` existente.
 - Em Elements, o workspace organiza seleção de forma e Layers à esquerda, preview ao centro e Media Properties à direita; as colunas laterais preservam largura mínima e as ações das camadas ficam em uma segunda linha para não comprimir os nomes. Em telas menores, os painéis são empilhados.

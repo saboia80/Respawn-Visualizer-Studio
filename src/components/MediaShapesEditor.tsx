@@ -1,6 +1,5 @@
 import { readByteSpectrum } from '../audioSampling'
-import { reactivityGain } from '../multiReactivity'
-import { glowGain } from '../glowAutomation'
+import { reactivityGain, resolvedGlow, isHighlighted } from '../multiReactivity'
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react'
 import type { ChangeEvent } from 'react'
@@ -230,7 +229,8 @@ function ShapeStage({
       current.shapes.forEach((shape) => {
         const element = elementRefs.current.get(shape.id)
         if (!element || !shape.visible) return
-        const gain = glowGain('media') * Math.min(4,reactivityGain('media.glow',shape.id))
+        const gain = resolvedGlow('media',shape.id)
+        setStyle(element,'outline',isHighlighted(shape.id)?'3px dashed #f5c7ff':'')
         setStyle(element, '--multi-scale', String(Math.min(4,reactivityGain('media.scale',shape.id))))
         setStyle(element, '--multi-opacity', String(reactivityGain('media.opacity',shape.id)))
         setStyle(element, '--automation-media-gain', String(gain))

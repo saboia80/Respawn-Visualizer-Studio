@@ -35,6 +35,7 @@ function readVisualizerFrequencyData(analyser: AnalyserNode, array: Uint8Array<A
 function App() {
   const previewQuality = usePreviewQuality()
   const [settings, setSettings] = useState(editorDefaults)
+  const [routingSelection,setRoutingSelection]=useState('')
   const {
     volume, muted, color, rainbow, intensity, sensitivity, genre, effects, visualizerConfig, scene, scene3D,
     scene3DMode, scene3DPositionX, scene3DPositionY, particleFormation, particleCount, particleSpeed, particleDepth,
@@ -252,7 +253,7 @@ function App() {
       if (!active || !stage.isConnected) return
       if (analyser) readVisualizerFrequencyData(analyser, data, effects.audio, effects.symmetry)
       else data.fill(0)
-      renderScene(ctx, visibleScene, data, stage.clientWidth, stage.clientHeight, time, effects, previewQuality)
+      renderScene(ctx, visibleScene, data, stage.clientWidth, stage.clientHeight, time, effects, previewQuality, true)
       frame = requestAnimationFrame(draw)
     }
     frame = requestAnimationFrame(draw)
@@ -515,6 +516,8 @@ function App() {
 
   return (
     <AppShell
+      routingSelection={routingSelection}
+      onRoutingSelection={value=>{setRoutingSelection(value);if(value.startsWith('media:'))mediaShapes.selectShape(value.slice(6));else mediaShapes.selectShape(null)}}
       settings={settings}
       onSetting={setSettings}
       library={{ session, snapshot, importing: pendingAssets > 0, onRemoveMedia: mediaShapes.forgetAsset }}
@@ -543,7 +546,7 @@ function App() {
       effects={effects}
       notice={notice}
       mediaShapesQuickActions={null}
-      onSelectMediaShape={mediaShapes.selectShape}
+      onSelectMediaShape={id=>{mediaShapes.selectShape(id);setRoutingSelection(id?'media:'+id:'')}}
       mediaShapesOverlay={(active) => (
         <MediaShapesStage
           active={active}
@@ -554,7 +557,7 @@ function App() {
           analyser={analyserRef.current}
           playing={playing}
           time={time}
-          onSelect={mediaShapes.selectShape}
+          onSelect={id=>{mediaShapes.selectShape(id);setRoutingSelection(id?'media:'+id:'')}}
           onAdd={mediaShapes.addShape}
           onImport={importMediaShape}
           onUpdate={mediaShapes.updateShape}
@@ -574,7 +577,7 @@ function App() {
           analyser={analyserRef.current}
           playing={playing}
           time={time}
-          onSelect={mediaShapes.selectShape}
+          onSelect={id=>{mediaShapes.selectShape(id);setRoutingSelection(id?'media:'+id:'')}}
           onAdd={mediaShapes.addShape}
           onImport={importMediaShape}
           onUpdate={mediaShapes.updateShape}
@@ -697,6 +700,7 @@ function App() {
           sphereParticleSize={sphereParticleSize}
           sphereCrispness={sphereCrispness}
           sphereRingsVisible={sphereRingsVisible}
+          onRouteLayer={id=>{setRoutingSelection('layer:'+id);window.dispatchEvent(new Event('respawn-routing-open'))}}
           layers={scene.layers}
           onAddElement={(type: LayerType) => {
             const audioBand = genre.includes('Trap') || genre.includes('Drum')
@@ -717,6 +721,14 @@ function App() {
             setScene((current) => ({
               ...current,
               layers: current.layers.filter((layer) => layer.id !== id),
+            }))
+          }}
+          onParticleDirection={(id, direction) => {
+            setScene((current) => ({
+              ...current,
+              layers: current.layers.map((layer) => layer.id === id
+                ? { ...layer, animationSettings: { ...layer.animationSettings, direction } }
+                : layer),
             }))
           }}
           onModeChange={setScene3DMode}

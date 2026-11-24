@@ -1,4 +1,4 @@
-import type { SceneLayer, LayerType } from '../visualizerScene'
+import type { SceneLayer, LayerType, ParticleDirection } from '../visualizerScene'
 import type { ParticleFormation, SpherePalette, VortexPalette, WavePalette } from './ParticleDance3D'
 import type { Scene3DMode } from './scene3DTypes'
 import type { SaturnPalette } from './SaturnRings3D'
@@ -53,9 +53,11 @@ type Props = {
   sphereParticleSize: number
   sphereCrispness: number
   sphereRingsVisible: boolean
+  onRouteLayer?: (id:string)=>void
   layers: SceneLayer[]
   onAddElement: (type: LayerType) => void
   onRemoveElement: (id: string) => void
+  onParticleDirection: (id: string, direction: ParticleDirection) => void
   onModeChange: (value: Scene3DMode) => void
   onPositionX: (value: number) => void
   onPositionY: (value: number) => void
@@ -152,6 +154,8 @@ export default function ThreeControlsPanel({
   layers,
   onAddElement,
   onRemoveElement,
+  onParticleDirection,
+  onRouteLayer,
   onModeChange,
   onPositionX,
   onPositionY,
@@ -268,20 +272,36 @@ export default function ThreeControlsPanel({
               : (
                 <div className="two-d-layer-list">
                   {layers.map((layer) => (
-                    <div className="two-d-layer-item" key={layer.id}>
-                      <span>{({
-                        'circular-spectrum': 'Circular Spectrum',
-                        'spectrum-bars': 'Spectrum Bars',
-                        waveform: 'Waveform',
-                        particles: 'Particles',
-                      })[layer.type]}</span>
-                      <button
-                        type="button"
-                        onClick={() => onRemoveElement(layer.id)}
-                        aria-label={`Remover elemento ${layer.type}`}
-                      >
-                        ×
-                      </button>
+                    <div key={layer.id}>
+                      <div className="two-d-layer-item">
+                        <span>{layer.name||({
+                          'circular-spectrum': 'Circular Spectrum',
+                          'spectrum-bars': 'Spectrum Bars',
+                          waveform: 'Waveform',
+                          particles: 'Particles',
+                        })[layer.type]}</span>
+                        {onRouteLayer&&<button type="button" title="Audio Routing" onClick={()=>onRouteLayer(layer.id)}>Audio Routing</button>}
+                        <button
+                          type="button"
+                          onClick={() => onRemoveElement(layer.id)}
+                          aria-label={`Remover elemento ${layer.type}`}
+                        >
+                          ×
+                        </button>
+                      </div>
+                      {layer.type === 'particles' && (
+                        <label className="two-d-particle-direction">
+                          Direção das partículas
+                          <select
+                            aria-label="Direção das partículas"
+                            value={layer.animationSettings.direction ?? 'bottom-to-top'}
+                            onChange={(event) => onParticleDirection(layer.id, event.target.value as ParticleDirection)}
+                          >
+                            <option value="top-to-bottom">De cima para baixo</option>
+                            <option value="bottom-to-top">De baixo para cima</option>
+                          </select>
+                        </label>
+                      )}
                     </div>
                   ))}
                 </div>
