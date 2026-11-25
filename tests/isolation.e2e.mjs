@@ -47,7 +47,7 @@ async function until(predicate, description, seconds = 75) {
 const wait = expression => until(() => evaluate('Boolean(' + expression + ')'), expression)
 const text = value => 'document.body.innerText.includes(' + JSON.stringify(value) + ')'
 const click = async (label, scope = 'document') => {
-  const expression = 'Array.from(' + scope + '.querySelectorAll("button, .nav-item")).find(node=>node.textContent.trim() === ' + JSON.stringify(label) + ')'
+  const expression = 'Array.from(' + scope + '.querySelectorAll("button, .nav-item")).find(node=>node.textContent.replace("＋", "").trim() === ' + JSON.stringify(label) + ')'
   await wait(expression + '?.isConnected && !' + expression + '.matches(":disabled")')
   await evaluate(expression + '.click()')
 }
@@ -124,7 +124,7 @@ try{
  await click('Audio Routing','document.querySelector(".routing-dock")');await input('[aria-label="Routing object"]','media:'+fixture.two,'change');await click('Add mapping');const row='document.querySelector(".multi-binding")';await input('.multi-binding select[aria-label="Mapping target"]','media.glow:'+fixture.two,'change');await input('.multi-binding select[aria-label="Mapping source"]','custom','change');await input('.multi-binding input[aria-label="Mapping Min"]',0);await input('.multi-binding input[aria-label="Mapping Max"]',3);await input('.multi-binding input[aria-label="Mapping Sensitivity"]',1);await input('.multi-binding input[aria-label="Mapping Threshold"]',0);await input('.multi-binding input[aria-label="Mapping Attack (s)"]',.2);await input('.multi-binding input[aria-label="Mapping Release (s)"]',.4);await seek(2.1);await until(async()=>Math.abs(await mediaGain(fixture.two)-1.5)<.01,'independent Multi B');assert.ok(Math.abs(await mediaGain(fixture.one)-.5)<.01);
  await input('.multi-binding select[aria-label="Mapping target"]','media.glow:'+fixture.one,'change');await until(async()=>Math.abs(await mediaGain(fixture.one)-1.5)<.01,'same object Maximum');assert.equal(await mediaGain(fixture.two),1);await wait(row+'.textContent.includes("Shared glow")');
  await click('Test Effect',row);await until(async()=>await mediaGain(fixture.one)>1.3,'temporary target override');await click('End test',row);await until(async()=>Math.abs(await mediaGain(fixture.one)-1.5)<.01,'test restores maximum');
- await click('Delete mapping',row);await until(async()=>Math.abs(await mediaGain(fixture.one)-.5)<.01,'remove only Multi');await click('Close Audio Routing','document.querySelector(".routing-dock")');
+ await click('Delete',row);await until(async()=>Math.abs(await mediaGain(fixture.one)-.5)<.01,'remove only Multi');await click('Close Audio Routing','document.querySelector(".routing-dock")');
  // Global mode remains global, then switch back without changing envelope timestamps.
  await glow();await input('[aria-label="Glow Target Scope"]','global','change');await show();await until(async()=>Math.abs(await mediaGain(fixture.two)-.5)<.01,'global shape B');assert.match(await evaluate('getComputedStyle(document.querySelector(".preview-stage")).filter'),/drop-shadow/);
  await glow();await input('[aria-label="Glow Target Scope"]','media','change');await input('[aria-label="Glow target object"]',fixture.one,'change');await input('[aria-label="Glow event source"]','manual','change');await input('[aria-label="Glow Manual level"]',.25);await show();await until(async()=>Math.abs(await mediaGain(fixture.one)-.25)<.01,'manual selected shape');assert.equal(await mediaGain(fixture.two),1);

@@ -211,7 +211,7 @@ function App() {
   useEffect(() => {
     const stage = stageRef.current
     const analyser = analyserRef.current
-    if (!stage || !analyser || !analyserReady) return
+    if (!stage || !analyser || !analyserReady || stage.dataset.exportTarget) return
     const data = new Uint8Array(analyser.frequencyBinCount)
     let active = true
     let frame = 0
@@ -233,7 +233,7 @@ function App() {
   useEffect(() => {
     const stage = stageRef.current
     const analyser = analyserRef.current
-    if (!stage || !scene.layers.length || stage.dataset.scene3d === 'on') return
+    if (!stage || !scene.layers.length || stage.dataset.scene3d === 'on' || stage.dataset.exportTarget) return
     if (!effects.particles && scene.layers.every(layer => layer.type === 'particles')) { const canvas = canvasRef.current; canvas?.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height); return }
     const canvas = canvasRef.current
     const ctx = canvas?.getContext('2d')
@@ -519,6 +519,12 @@ function App() {
       routingSelection={routingSelection}
       onRoutingSelection={value=>{setRoutingSelection(value);if(value.startsWith('media:'))mediaShapes.selectShape(value.slice(6));else mediaShapes.selectShape(null)}}
       settings={settings}
+      onPrepareExportAudio={async () => {
+        connect()
+        if (!contextRef.current || !analyserRef.current) throw new Error('Não foi possível conectar o áudio do projeto.')
+        await contextRef.current.resume()
+        return analyserRef.current
+      }}
       onSetting={setSettings}
       library={{ session, snapshot, importing: pendingAssets > 0, onRemoveMedia: mediaShapes.forgetAsset }}
       onEditorRoute={setProjectRoute}

@@ -1,6 +1,6 @@
 import MultiReactivityPanel from './MultiReactivityPanel'
 import AudioStudio, { useAudioResponse } from './AudioStudio'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, Dispatch, ReactNode, RefObject, SetStateAction } from 'react'
 import EffectsPanel, { type Effects, type EffectKey } from './EffectsPanel'
 import GenrePanel from './GenrePanel'
@@ -10,12 +10,14 @@ import ProjectAssetsPanel, { type AssetKind } from './ProjectAssetsPanel'
 import Sidebar from './Sidebar'
 import ConceptArtMode from './ConceptArtMode'
 import Library from './Library'
+import ExportStudio from './ExportStudio'
 import type { LibraryProps } from './Library'
 import type { editorDefaults } from '../projectSnapshot'
 import { getAppRoute, getAppRouteById } from '../appRoutes'
 import type { AppRouteId } from '../appRoutes'
 
 export type AppShellProps = {
+  onPrepareExportAudio: () => Promise<AnalyserNode>
   routingSelection?: string
   onRoutingSelection?: (value:string)=>void
   library: Omit<LibraryProps, 'onOpen'>
@@ -72,6 +74,7 @@ export type AppShellProps = {
 const resolutions = ['1920 × 1080 (16:9)', '1080 × 1920 (9:16)', '1080 × 1080 (1:1)']
 
 export default function AppShell(props: AppShellProps) {
+  const exporting = useRef(false)
   const [activeRoute, setActiveRoute] = useState<AppRouteId>(() => getAppRoute(window.location.pathname)?.id ?? 'create')
   const { prompt, model, resolution, designerDuration, concertStageSettings } = props.settings
   function set<K extends keyof typeof editorDefaults>(key: K, value: (typeof editorDefaults)[K]) {
@@ -85,6 +88,7 @@ export default function AppShell(props: AppShellProps) {
   useEffect(() => {
     const syncRoute = () => {
       const route = getAppRoute(window.location.pathname)
+      if (route?.id !== 'export' && exporting.current && !window.confirm('Sair desta rota cancela a exportação em andamento. Continuar?')) { window.history.pushState(null, '', '/export'); return }
       if (route) {
         setActiveRoute(route.id)
         if (route.id === 'create' || route.id === 'concept-art' || route.id === 'elements') props.onEditorRoute(route.id)
@@ -101,6 +105,7 @@ export default function AppShell(props: AppShellProps) {
   }, [])
 
   const navigate = (routeId: AppRouteId) => {
+    if (routeId !== 'export' && exporting.current && !window.confirm('Sair desta rota cancela a exportação em andamento. Continuar?')) return
     const route = getAppRouteById(routeId)
     if (window.location.pathname !== route.path) window.history.pushState(null, '', route.path)
     setActiveRoute(route.id)
@@ -144,7 +149,7 @@ export default function AppShell(props: AppShellProps) {
         onConcertStageSettingsChange={value => set('concertStageSettings', value)}
       />
       {['create','concept-art','elements'].includes(activeRoute)&&<aside className={"routing-dock"+(routingOpen?' expanded':'')}><button aria-expanded={routingOpen} onClick={()=>setRoutingOpen(x=>!x)}>{routingOpen?'Close Audio Routing':'Audio Routing'}</button>{routingOpen&&<MultiReactivityPanel props={props}/>}</aside>}
-      {activeRoute === 'audio' ? <AudioStudio {...props} analyser={studioAnalyser} /> : activeRoute === 'library' ? <Library {...props.library} onOpen={navigate} /> :
+      {activeRoute === 'export' ? <ExportStudio props={props} onBusy={busy => { exporting.current = busy }} /> : activeRoute === 'audio' ? <AudioStudio {...props} analyser={studioAnalyser} /> : activeRoute === 'library' ? <Library {...props.library} onOpen={navigate} /> :
       <section inert={session.busy} className={`content ${isElementsRoute ? 'elements-page' : ''}`} hidden={activeRoute === 'concept-art'}>
         <header>
           <div>

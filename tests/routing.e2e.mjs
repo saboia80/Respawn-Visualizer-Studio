@@ -47,7 +47,7 @@ async function until(predicate, description, seconds = 75) {
 const wait = expression => until(() => evaluate('Boolean(' + expression + ')'), expression)
 const text = value => 'document.body.innerText.includes(' + JSON.stringify(value) + ')'
 const click = async (label, scope = 'document') => {
-  const expression = 'Array.from(' + scope + '.querySelectorAll("button, .nav-item")).find(node=>node.textContent.trim() === ' + JSON.stringify(label) + ')'
+  const expression = 'Array.from(' + scope + '.querySelectorAll("button, .nav-item")).find(node=>node.textContent.replace("＋", "").trim() === ' + JSON.stringify(label) + ')'
   await wait(expression + '?.isConnected && !' + expression + '.matches(":disabled")')
   await evaluate(expression + '.click()')
 }
@@ -96,7 +96,7 @@ try{
  await input('.multi-binding[data-binding-id="route-a"] select[aria-label="Mapping target"]','media.glow:'+fixture.shape,'change');await click('Test Effect',row('route-a'));await wait('getComputedStyle(document.querySelector(".content .media-shape-object")).filter.includes("drop-shadow")');assert.equal(await evaluate('getComputedStyle(document.querySelector(".content .media-shape-object")).filter.split("drop-shadow").length-1'),1);await click('End test',row('route-a'));
  // Delete original B from real layer tree; reconnection is explicit.
  await input('[aria-label="Routing object"]','layer:'+fixture.b,'change');
- await evaluate(`document.querySelector('[aria-label="Remover elemento spectrum-bars"]').click()`);await wait(row('route-b')+'.textContent.includes("Object missing")');assert.equal((await diag())['route-b'].connected,false);assert.equal(await evaluate('[...document.querySelectorAll(".multi-reactivity button")].find(n=>n.textContent==="Add mapping").disabled'),true);
+ await evaluate(`document.querySelector('[aria-label="Remover elemento spectrum-bars"]').click()`);await wait(row('route-b')+'.textContent.includes("Object missing")');assert.equal((await diag())['route-b'].connected,false);assert.equal(await evaluate('[...document.querySelectorAll(".multi-reactivity button")].find(n=>n.textContent.replace("＋", "").trim()==="Add mapping").disabled'),true);
  await input('.multi-binding[data-binding-id="route-b"] select[aria-label="Mapping target"]','visualizer.intensity:layer:'+fixture.a,'change');await wait(row('route-b')+'.textContent.includes("Renamed ring")');
  // Switch rendering mode using real settings control (same setter used by editor).
  await click('Close Audio Routing','document.querySelector(".routing-dock")');await evaluate(`document.querySelector('.scene-mode-switch button:last-child').click()`);

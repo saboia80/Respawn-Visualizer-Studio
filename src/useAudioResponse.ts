@@ -7,6 +7,9 @@ import { bands, normalizeBand } from './audioDSP'
 
 export const audioSignals={bands:[0,0,0,0,0,0],rms:0}
 export const audioDiagnostics={source:'',raw:0,thresholded:0,smoothed:0,final:1,connected:false,test:null as number|null,monitorFrequency:false}
+// The export scheduler advances this same engine; it never instantiates a second one.
+export const audioResponseClock={update:null as (()=>void)|null,analyser:null as AnalyserNode|null}
+export const audioResponseReadyEvent='respawn-audio-response-ready'
 export function useAudioResponse(props:AppShellProps){
  const [studio,setStudio]=useState<AnalyserNode|null>(null)
  useEffect(()=>{
@@ -38,7 +41,7 @@ export function useAudioResponse(props:AppShellProps){
   if(studio)studio.smoothingTimeConstant=c.smoothing
   const audio=props.audioRef.current,seek=()=>{reset=true};audio?.addEventListener('seeking',seek)
   const releaseTarget=()=>{if(targetNode){targetNode.style.filter=previousFilter;delete targetNode.dataset.audioValue;delete targetNode.dataset.glowValue;delete targetNode.dataset.multiBrightness;delete targetNode.dataset.multiGlow}targetNode=null}
-  const draw=()=>{
+  const update=()=>{
    const start=multiRuntime.measure?performance.now():0,now=performance.now(),dt=Math.min(.1,(now-last)/1000);last=now
    const node=props.stageRef.current,time=audio?.currentTime||0,matching=c.mediaId===mediaId
    const playing=!!audio&&!audio.paused&&!audio.ended&&!!mediaId&&!!node?.isConnected
@@ -61,10 +64,13 @@ export function useAudioResponse(props:AppShellProps){
    }
    Object.assign(audioDiagnostics,{source:c.source,raw:value?.raw??0,thresholded:value?.gated??0,smoothed:value?.smoothed??0,final:value?.output??1,connected:value?.connected??false})
    multiRuntime.frames++;multiRuntime.fftReads+=samplingStats.float-beforeFft;multiRuntime.timeReads+=samplingStats.time-beforeTime;if(multiRuntime.measure)multiRuntime.updateMs+=performance.now()-start
-   frame=requestAnimationFrame(draw)
   }
+  const draw=()=>{if(!props.stageRef.current?.dataset.exportTarget)update();frame=requestAnimationFrame(draw)}
+  audioResponseClock.update=update
+  audioResponseClock.analyser=studio?props.analyser:null
+  if(studio)window.dispatchEvent(new Event(audioResponseReadyEvent))
   draw()
-  return()=>{cancelAnimationFrame(frame);audio?.removeEventListener('seeking',seek);releaseTarget();multiRuntime.gains.clear();multiRuntime.testGains.clear();multiRuntime.diagnostics.clear();glowRuntime.enabled=false;glowRuntime.value=0;glowRuntime.stageRadius=0;glowRuntime.stageFilter='';glowRuntime.inheritedFilter='';audioDiagnostics.connected=false}
+  return()=>{if(audioResponseClock.update===update){audioResponseClock.update=null;audioResponseClock.analyser=null}cancelAnimationFrame(frame);audio?.removeEventListener('seeking',seek);releaseTarget();multiRuntime.gains.clear();multiRuntime.testGains.clear();multiRuntime.diagnostics.clear();glowRuntime.enabled=false;glowRuntime.value=0;glowRuntime.stageRadius=0;glowRuntime.stageFilter='';glowRuntime.inheritedFilter='';audioDiagnostics.connected=false}
  },[engine,connections,c,g,automation,studio,mediaId,projectId,glowAvailable])
  return studio
 }

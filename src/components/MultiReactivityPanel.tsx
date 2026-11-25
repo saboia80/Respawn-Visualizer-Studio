@@ -546,7 +546,7 @@ export default function MultiReactivityPanel({ props }: { props: AppShellProps }
           View scene / Audio Routing
         </button>
         <p className="multi-export-note">
-          PNG includes supported 2D/Media multipliers; composition filters, Concert Stage and Bloom remain outside PNG export. No video export.
+          PNG includes supported 2D/Media multipliers; composition filters, Concert Stage and Bloom remain outside PNG export. Export Studio records supported 2D scenes as WebM; its coverage check blocks unsupported compositions.
         </p>
       </div>
     </section>

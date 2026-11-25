@@ -98,7 +98,7 @@ try {
   await wait(reactive + '.checked')
   await navigate('elements')
   await wait('document.querySelector(".elements-page .preview-stage")')
-  await click('＋ Add Shape', 'document.querySelector(".elements-page")')
+  await click('＋ Add Circle', 'document.querySelector(".elements-page")')
   await wait(text('Media Shape'))
   await wait(text('Saved'))
   await evaluate('window.__beforeTestReload = true')
