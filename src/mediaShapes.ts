@@ -1,7 +1,19 @@
 import { reactivityGain, resolvedGlow } from './multiReactivity'
 import { listMedia, putMedia } from './libraryStore'
 
-export const mediaShapeTypes = ['circle', 'rectangle', 'rounded-rectangle', 'ellipse', 'triangle', 'hexagon'] as const
+export const mediaShapeTypes = [
+  'circle',
+  'rectangle',
+  'rounded-rectangle',
+  'ellipse',
+  'triangle',
+  'hexagon',
+  'diamond',
+  'star',
+  'pill',
+  'octagon',
+] as const
+
 export type MediaShapeType = typeof mediaShapeTypes[number]
 export type MediaFit = 'contain' | 'cover' | 'fill'
 export type MediaBlendMode = 'normal' | 'screen' | 'multiply' | 'overlay' | 'lighten'
@@ -112,13 +124,17 @@ export async function loadMediaAssets(): Promise<MediaAssetRecord[]> {
   return (await listMedia()).filter((record): record is MediaAssetRecord => record.metadata.mediaType !== 'audio')
 }
 
-const shapePaths: Record<MediaShapeType, string> = {
+export const mediaShapePaths: Record<MediaShapeType, string> = {
   circle: 'M50 1 A49 49 0 1 1 49.99 1 Z',
   rectangle: 'M1 1 H99 V99 H1 Z',
   'rounded-rectangle': 'M14 1 H86 Q99 1 99 14 V86 Q99 99 86 99 H14 Q1 99 1 86 V14 Q1 1 14 1 Z',
   ellipse: 'M50 1 C77 1 99 23 99 50 C99 77 77 99 50 99 C23 99 1 77 1 50 C1 23 23 1 50 1 Z',
   triangle: 'M50 2 L98 97 H2 Z',
   hexagon: 'M25 2 H75 L98 50 L75 98 H25 L2 50 Z',
+  diamond: 'M50 2 L98 50 L50 98 L2 50 Z',
+  star: 'M50 3 L63 35 L97 38 L71 60 L79 94 L50 76 L21 94 L29 60 L3 38 L37 35 Z',
+  pill: 'M26 15 H74 A35 35 0 0 1 74 85 H26 A35 35 0 0 1 26 15 Z',
+  octagon: 'M30 2 H70 L98 30 V70 L70 98 H30 L2 70 V30 Z',
 }
 
 export function drawMediaShapesToCanvas(
@@ -139,18 +155,19 @@ export function drawMediaShapesToCanvas(
     const asset = object?.querySelector<HTMLImageElement | HTMLVideoElement>('[data-media-asset]')
     if (!asset || (asset instanceof HTMLImageElement && (!asset.complete || asset.naturalWidth === 0)) || (asset instanceof HTMLVideoElement && asset.readyState < HTMLMediaElement.HAVE_CURRENT_DATA)) return
 
-    const automatedGlow = shape.glowIntensity * resolvedGlow('media',shape.id)
+    const automatedGlow = shape.glowIntensity * resolvedGlow('media', shape.id)
     const objectWidth = stageBounds.width * shape.width / 100
     const objectHeight = stageBounds.height * shape.height / 100
     const centerX = stageBounds.width * shape.x / 100
     const centerY = stageBounds.height * shape.y / 100
-    const path = new Path2D(shapePaths[shape.shape])
+    const path = new Path2D(mediaShapePaths[shape.shape])
     context.save()
     context.translate(centerX, centerY)
     context.rotate(shape.rotation * Math.PI / 180)
-    const automatedScale=Math.min(4,reactivityGain('media.scale',shape.id));context.scale(automatedScale,automatedScale)
+    const automatedScale = Math.min(4, reactivityGain('media.scale', shape.id))
+    context.scale(automatedScale, automatedScale)
     context.scale(objectWidth / 100, objectHeight / 100)
-    context.globalAlpha = Math.min(1,shape.opacity / 100 * reactivityGain('media.opacity',shape.id))
+    context.globalAlpha = Math.min(1, shape.opacity / 100 * reactivityGain('media.opacity', shape.id))
     context.globalCompositeOperation = shape.blendMode === 'normal' ? 'source-over' : shape.blendMode
     context.filter = shape.blur > 0 ? `blur(${shape.blur}px)` : 'none'
     if (shape.shadow || automatedGlow > 0) {
@@ -172,7 +189,7 @@ export function drawMediaShapesToCanvas(
     }
     context.restore()
     if (shape.borderWidth > 0) {
-      context.globalAlpha = Math.min(1,shape.borderOpacity / 100 * reactivityGain('media.opacity',shape.id))
+      context.globalAlpha = Math.min(1, shape.borderOpacity / 100 * reactivityGain('media.opacity', shape.id))
       context.strokeStyle = shape.borderColor
       context.lineWidth = shape.borderWidth * 100 / Math.min(objectWidth, objectHeight)
       context.shadowColor = shape.glowColor

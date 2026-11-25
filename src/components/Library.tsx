@@ -97,19 +97,26 @@ export default function Library({ session, snapshot, importing, onRemoveMedia, o
   return (
     <section className="content library-page">
       <header>
-        <div><span className="overline">RESPAWN RECORDS / LIBRARY 1.2</span><h1>Library</h1></div>
+        <div>
+          <span className="overline">RESPAWN RECORDS / LIBRARY 1.2</span>
+          <h1>Library</h1>
+        </div>
         <button onClick={() => { setError(''); setRefresh(value => value + 1) }} disabled={loading || busy}>Refresh</button>
       </header>
-      <div className="library-toolbar" aria-label="Library sections">
+
+      <div className="library-sections" role="group" aria-label="Library sections">
         <button aria-pressed={tab === 'projects'} onClick={() => { setTab('projects'); setQuery('') }}>Projects</button>
         <button aria-pressed={tab === 'media'} onClick={() => { setTab('media'); setQuery('') }}>Media</button>
       </div>
+
       {error && <p className="library-error" role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
       {loading && <p role="status">Loading library…</p>}
       {importing && <p role="status">Saving imported media…</p>}
       {busy && <p role="status">Working…</p>}
+
       <LibraryStorage projects={projects.length} media={mediaInfo.length} bytes={mediaInfo.reduce((sum, item) => sum + item.size, 0)} refresh={refresh + (session.project?.revision ?? 0)} loading={loading} unavailable={!countsAvailable} />
+
       <fieldset disabled={busy || session.busy || importing || loading}>
         <legend className="library-sr">{tab === 'projects' ? 'Projects' : 'Media'}</legend>
         {tab === 'projects' ? <>
@@ -131,28 +138,38 @@ export default function Library({ session, snapshot, importing, onRemoveMedia, o
             </label>
             <button onClick={() => void run(() => downloadBackup(session.project?.name ?? 'Current project', snapshot))}>Back up current editor</button>
           </div>
+
           <div className="library-toolbar library-filters">
             <input type="search" aria-label="Search projects" placeholder="Search projects" value={query} onChange={event => setQuery(event.target.value)} />
             <select aria-label="Sort projects" value={order} onChange={event => setOrder(event.target.value)}>
-              <option value="updated">Recently updated</option><option value="created">Recently created</option><option value="name">Name A–Z</option>
+              <option value="updated">Recently updated</option>
+              <option value="created">Recently created</option>
+              <option value="name">Name A–Z</option>
             </select>
             <select aria-label="Project layout" value={layout} onChange={event => setLayout(event.target.value)}>
-              <option value="grid">Grid</option><option value="list">List</option>
+              <option value="grid">Grid</option>
+              <option value="list">List</option>
             </select>
           </div>
+
           {!loading && !error && !filtered.length && <div className="card library-empty">
-            <span aria-hidden="true">▣</span><h2>{query ? 'No matching projects' : 'No saved projects yet'}</h2>
+            <span aria-hidden="true">▣</span>
+            <h2>{query ? 'No matching projects' : 'No saved projects yet'}</h2>
             {!query && <p>Save the current editor or restore a backup to get started.</p>}
           </div>}
+
           <div className={layout === 'list' ? 'library-grid library-list' : 'library-grid'}>
-            {filtered.map(project => {
-              return <article className="card library-card" key={project.id}>
+            {filtered.map(project => (
+              <article className="card library-card" key={project.id}>
                 <div className="library-preview"><ProjectThumbnail sourceId={project.thumbnailId} /></div>
-                <div>
+                <div className="library-card-body">
                   <h2>{project.name}</h2>
                   {Boolean(project.missingMediaIds?.length) && <p className="library-error">Missing media: {project.missingMediaIds!.length}. Restore a complete backup; the saved project is preserved.</p>}
-                  <dl><dt>Created</dt><dd>{date.format(project.createdAt)}</dd><dt>Updated</dt><dd>{date.format(project.updatedAt)}</dd></dl>
-                  <div className="library-toolbar">
+                  <dl>
+                    <dt>Created</dt><dd>{date.format(project.createdAt)}</dd>
+                    <dt>Updated</dt><dd>{date.format(project.updatedAt)}</dd>
+                  </dl>
+                  <div className="library-toolbar library-card-actions">
                     <button className="library-primary" onClick={() => void run(async () => { onOpen(await session.open(project.id)) })}>Open</button>
                     <button onClick={() => void run(async () => {
                       const name = enterName('Rename project', project.name)
@@ -175,10 +192,10 @@ export default function Library({ session, snapshot, importing, onRemoveMedia, o
                   </div>
                 </div>
               </article>
-            })}
+            ))}
           </div>
         </> : <>
-          <div className="library-toolbar">
+          <div className="library-toolbar library-filters">
             <input type="search" aria-label="Search media" placeholder="Search media (Name A–Z)" value={query} onChange={event => setQuery(event.target.value)} />
             <label className="library-upload library-primary">Import media
               <input type="file" accept={mediaAccept} onChange={event => {
@@ -196,20 +213,32 @@ export default function Library({ session, snapshot, importing, onRemoveMedia, o
               })
             }}>Clean unused media</button>
           </div>
-          {!loading && !error && !filteredMedia.length && <div className="card library-empty"><span aria-hidden="true">◈</span><h2>{query ? 'No matching media' : 'No media yet'}</h2><p>Import an image, video, or audio file to preview it here.</p></div>}
+
+          {!loading && !error && !filteredMedia.length && <div className="card library-empty">
+            <span aria-hidden="true">◈</span>
+            <h2>{query ? 'No matching media' : 'No media yet'}</h2>
+            <p>Import an image, video, or audio file to preview it here.</p>
+          </div>}
+
           <div className="library-grid">
-            {filteredMedia.map(record => <article className="card library-card" key={record.metadata.id}>
-              <div className="library-preview"><AssetPreview record={record} /></div>
-              <h2>{record.metadata.name}</h2>
-              <p>{record.metadata.mimeType} · {Math.round(record.blob.size / 1024)} KB</p>
-              <button className="library-danger" onClick={() => {
-                if (!window.confirm(`Delete “${record.metadata.name}” from this browser?`)) return
-                void run(async () => {
-                  await removeMedia(record.metadata.id, snapshot)
-                  onRemoveMedia(record.metadata.id)
-                }, 'Media deleted.')
-              }}>Delete media</button>
-            </article>)}
+            {filteredMedia.map(record => (
+              <article className="card library-card" key={record.metadata.id}>
+                <div className="library-preview"><AssetPreview record={record} /></div>
+                <div className="library-card-body">
+                  <h2>{record.metadata.name}</h2>
+                  <p>{record.metadata.mimeType} · {Math.round(record.blob.size / 1024)} KB</p>
+                  <div className="library-toolbar library-card-actions">
+                    <button className="library-danger" onClick={() => {
+                      if (!window.confirm(`Delete “${record.metadata.name}” from this browser?`)) return
+                      void run(async () => {
+                        await removeMedia(record.metadata.id, snapshot)
+                        onRemoveMedia(record.metadata.id)
+                      }, 'Media deleted.')
+                    }}>Delete media</button>
+                  </div>
+                </div>
+              </article>
+            ))}
           </div>
         </>}
       </fieldset>

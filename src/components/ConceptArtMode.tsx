@@ -50,6 +50,11 @@ const effectLabels: Record<(typeof effectNames)[number], string> = {
   smoke: 'Atmospheric smoke',
   fire: 'Stage fire',
 } as const
+const effectIcons: Record<(typeof effectNames)[number], string> = {
+  lasers: '↗',
+  smoke: '✦',
+  fire: '♨',
+} as const
 
 export default function ConceptArtMode({
   active,
@@ -112,40 +117,71 @@ export default function ConceptArtMode({
     })
   }
 
+  const enabledEffectsCount = effectNames.filter((name) => concertStageSettings.effects[name].enabled).length
+  const liveSignal = Boolean(playing && analyser)
+
   return (
     <section className="concept-art content" inert={editorBusy} hidden={!active} aria-hidden={!active}>
-      <header>
+      <header className="concept-header">
         <div>
           <span className="overline">RESPAWN RECORDS / CONCEPT ART MODE</span>
           <h1>Concert Stage</h1>
         </div>
-        <span className="live-status"><i /> {playing ? 'LIVE AUDIO' : 'STAGE PREVIEW'}</span>
+        <span className={`live-status ${playing ? 'is-live' : ''}`}>
+          <i aria-hidden="true" />
+          {playing ? 'LIVE AUDIO' : 'STAGE PREVIEW'}
+        </span>
       </header>
+
       <div className="concept-grid">
-        <aside className="concept-panel">
-          <div className="concept-label">MODE <span>01</span></div>
-          <div className="concept-mode active"><b>◉ Concept Art</b><small>Concert Stage</small></div>
-          <div className="concept-label">SCENE ASSET</div>
-          <div className="scene-asset">
-            {backgroundUrl
-              ? backgroundType === 'video'
-                ? <SyncedBackgroundVideo src={backgroundUrl} playing={playing} time={time} />
-                : <img src={backgroundUrl} alt={backgroundName || 'Imported scene'} />
-              : <div className="scene-asset-placeholder" aria-hidden="true">＋</div>}
-            <div>
-              <b>{backgroundName || 'No scene asset'}</b>
-              <small>{backgroundUrl ? 'IMPORTED SCENE' : 'IMPORT IMAGE OR VIDEO'}</small>
+        <aside className="concept-panel" aria-label="Stage setup">
+          <div className="concept-block">
+            <div className="concept-label">MODE <span>01</span></div>
+            <div className="concept-mode active">
+              <span className="concept-mode-badge" aria-hidden="true">◉</span>
+              <span className="concept-mode-copy">
+                <b>Concept Art</b>
+                <small>Concert Stage</small>
+              </span>
             </div>
-            {backgroundUrl && <button type="button" onClick={() => onRemoveAsset('background')} aria-label="Remove scene image">×</button>}
           </div>
-          <label className="concept-upload">
-            ＋ Import scene
-            <input type="file" accept="image/*,video/*" onChange={importScene} />
-          </label>
-          <div className="concept-scene-reactivity">
+
+          <div className="concept-block">
+            <div className="concept-label">SCENE ASSET</div>
+            <div className={`scene-asset ${backgroundUrl ? 'has-asset' : 'is-empty'}`}>
+              <div className="scene-asset-media">
+                {backgroundUrl
+                  ? backgroundType === 'video'
+                    ? <SyncedBackgroundVideo src={backgroundUrl} playing={playing} time={time} />
+                    : <img src={backgroundUrl} alt={backgroundName || 'Imported scene'} />
+                  : <div className="scene-asset-placeholder" aria-hidden="true">＋</div>}
+              </div>
+              <div className="scene-asset-meta">
+                <b title={backgroundName || 'No scene asset'}>{backgroundName || 'No scene asset'}</b>
+                <small>{backgroundUrl ? 'IMPORTED SCENE' : 'IMPORT IMAGE OR VIDEO'}</small>
+              </div>
+              {backgroundUrl && (
+                <button
+                  type="button"
+                  className="scene-asset-remove"
+                  onClick={() => onRemoveAsset('background')}
+                  aria-label="Remove scene image"
+                  title="Remove scene asset"
+                >
+                  ×
+                </button>
+              )}
+            </div>
+            <label className="concept-upload">
+              <span>＋ Import scene</span>
+              <input type="file" accept="image/*,video/*" onChange={importScene} />
+            </label>
+          </div>
+
+          <div className="concept-block concept-scene-reactivity">
             <div className="concept-label">SCENE REACTIVITY</div>
-            <label className="concept-toggle">
-              Audio reactive
+            <label className={`concept-toggle ${!backgroundUrl ? 'is-disabled' : ''}`}>
+              <span>Audio reactive</span>
               <input
                 type="checkbox"
                 checked={concertStageSettings.sceneAudioReactive}
@@ -154,108 +190,202 @@ export default function ConceptArtMode({
               />
             </label>
             {concertStageSettings.sceneAudioReactive && (
-              <Control label="Reactivity" value={concertStageSettings.sceneReactivity} onChange={(value) => updateSettings({ sceneReactivity: value })} />
+              <div className="concept-subcontrol">
+                <Control
+                  label="Reactivity"
+                  value={concertStageSettings.sceneReactivity}
+                  onChange={(value) => updateSettings({ sceneReactivity: value })}
+                />
+              </div>
             )}
           </div>
-          <div className="concept-label">EFFECT STACK <span>{effectNames.filter((name) => concertStageSettings.effects[name].enabled).length}/{effectNames.length}</span></div>
-          {effectNames.map((name) => (
-            <button
-              className={`effect-row ${concertStageSettings.effects[name].enabled ? 'enabled' : ''}`}
-              key={name}
-              type="button"
-              aria-pressed={concertStageSettings.effects[name].enabled}
-              onClick={() => toggleEffect(name)}
-            >
-              <span>{concertStageSettings.effects[name].enabled ? '✓' : ''}</span>
-              {name === 'lasers' ? '↗ ' : name === 'smoke' ? '✦ ' : '♨ '}
-              {effectLabels[name]}
-            </button>
-          ))}
-          {mediaShapesQuickActions}
+
+          <div className="concept-block">
+            <div className="concept-label">
+              EFFECT STACK <span>{enabledEffectsCount}/{effectNames.length}</span>
+            </div>
+            <div className="effect-stack-list">
+              {effectNames.map((name) => {
+                const isEnabled = concertStageSettings.effects[name].enabled
+                return (
+                  <button
+                    className={`effect-row ${isEnabled ? 'enabled' : ''}`}
+                    key={name}
+                    type="button"
+                    aria-pressed={isEnabled}
+                    onClick={() => toggleEffect(name)}
+                  >
+                    <span className="effect-row-main">
+                      <span className="effect-row-icon" aria-hidden="true">{effectIcons[name]}</span>
+                      <span className="effect-row-label">{effectLabels[name]}</span>
+                    </span>
+                    <span className="effect-row-state">{isEnabled ? '✓ ON' : 'OFF'}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          {mediaShapesQuickActions && (
+            <div className="concept-block concept-quick-actions">
+              {mediaShapesQuickActions}
+            </div>
+          )}
         </aside>
 
         <div className="concept-preview">
-          {active && <PreviewCard
-            zoom={zoom}
-            onZoomChange={onZoomChange}
-            stageRef={stageRef}
-            canvasRef={canvasRef}
-            onPreviewTargetMounted={onPreviewTargetMounted}
-            backgroundUrl={backgroundUrl}
-            backgroundType={backgroundType}
-            logoUrl={logoUrl}
-            playing={playing}
-            time={time}
-            duration={duration}
-            volume={volume}
-            muted={muted}
-            analyser={analyser}
-            scene3DActive={scene3DActive}
-            sceneOverlay={
-              <>
-                {sceneOverlay}
-                <div className="concept-hud">
-                  <span className={playing && analyser ? 'signal-live' : ''}><i /> {playing && analyser ? 'LIVE INPUT' : 'WAITING FOR AUDIO'}</span>
-                  <span>SIGNAL {playing && analyser ? `${Math.round(signalLevel * 100)}%` : '—'}</span>
-                </div>
-              </>
-            }
-            concertStageSettings={concertStageSettings}
-            visualizerMode="concert-stage"
-            active={active}
-            onSignalLevel={setSignalLevel}
-            mediaShapesOverlay={mediaShapesOverlay}
-            onDeselectMediaShape={() => onSelectMediaShape(null)}
-            threeControls={threeControls}
-            sceneModeSwitch={sceneModeSwitch}
-            onExport={onExportPreview}
-            onTogglePlay={onTogglePlay}
-            onSeek={onSeek}
-            onToggleMute={onToggleMute}
-            onVolumeChange={onVolumeChange}
-          />}
-          <div className="concept-tip">✦ <b>Tip</b> Load a track to drive the stage effects. Audio analysis and rendering stay local in your browser.</div>
+          {active && (
+            <PreviewCard
+              zoom={zoom}
+              onZoomChange={onZoomChange}
+              stageRef={stageRef}
+              canvasRef={canvasRef}
+              onPreviewTargetMounted={onPreviewTargetMounted}
+              backgroundUrl={backgroundUrl}
+              backgroundType={backgroundType}
+              logoUrl={logoUrl}
+              playing={playing}
+              time={time}
+              duration={duration}
+              volume={volume}
+              muted={muted}
+              analyser={analyser}
+              scene3DActive={scene3DActive}
+              sceneOverlay={
+                <>
+                  {sceneOverlay}
+                  <div className="concept-hud">
+                    <span className={liveSignal ? 'signal-live' : ''}>
+                      <i aria-hidden="true" />
+                      {liveSignal ? 'LIVE INPUT' : 'WAITING FOR AUDIO'}
+                    </span>
+                    <span className="concept-hud-signal">
+                      SIGNAL {liveSignal ? `${Math.round(signalLevel * 100)}%` : '—'}
+                    </span>
+                  </div>
+                </>
+              }
+              concertStageSettings={concertStageSettings}
+              visualizerMode="concert-stage"
+              active={active}
+              onSignalLevel={setSignalLevel}
+              mediaShapesOverlay={mediaShapesOverlay}
+              onDeselectMediaShape={() => onSelectMediaShape(null)}
+              threeControls={threeControls}
+              sceneModeSwitch={sceneModeSwitch}
+              onExport={onExportPreview}
+              onTogglePlay={onTogglePlay}
+              onSeek={onSeek}
+              onToggleMute={onToggleMute}
+              onVolumeChange={onVolumeChange}
+            />
+          )}
+          <div className="concept-tip">
+            <span className="concept-tip-mark" aria-hidden="true">✦</span>
+            <span><b>Tip</b> Load a track to drive the stage effects. Audio analysis and rendering stay local in your browser.</span>
+          </div>
         </div>
 
-        <aside className="concept-inspector">
-          <div className="concept-inspector-title">INSPECTOR <span>☷</span></div>
+        <aside className="concept-inspector" aria-label="Stage inspector">
+          <div className="concept-inspector-title">
+            <span>INSPECTOR</span>
+            <span aria-hidden="true">☷</span>
+          </div>
+
           <div className="concept-card">
-            <h3>◉ Global response</h3>
-            <Control label="Intensity" value={concertStageSettings.intensity} onChange={(value) => updateSettings({ intensity: value })} />
-            <Control label="Audio sensitivity" value={concertStageSettings.sensitivity} onChange={(value) => updateSettings({ sensitivity: value })} />
-            <div className="energy-bar">
+            <h3><span aria-hidden="true">◉</span> Global response</h3>
+            <Control
+              label="Intensity"
+              value={concertStageSettings.intensity}
+              onChange={(value) => updateSettings({ intensity: value })}
+            />
+            <Control
+              label="Audio sensitivity"
+              value={concertStageSettings.sensitivity}
+              onChange={(value) => updateSettings({ sensitivity: value })}
+            />
+            <div className="energy-bar" aria-hidden="true">
               <span>LOW</span>
-              <i style={{ width: `${playing && analyser ? signalLevel * 100 : 0}%` }} />
+              <span className="energy-bar-track">
+                <i style={{ width: `${liveSignal ? Math.min(100, Math.max(0, signalLevel * 100)) : 0}%` }} />
+              </span>
               <span>PEAK</span>
             </div>
-            <small className="signal-caption">{playing && analyser ? 'Measured live from audio spectrum' : 'Signal meter waits for audio playback'}</small>
+            <small className="signal-caption">
+              {liveSignal ? 'Measured live from audio spectrum' : 'Signal meter waits for audio playback'}
+            </small>
           </div>
-          {effectNames.map((name) => (
-            <details className="concept-card effect-settings" key={name}>
-              <summary>{effectLabels[name]} settings</summary>
-              <label className="concept-toggle">
-                Enabled
-                <input type="checkbox" checked={concertStageSettings.effects[name].enabled} onChange={(event) => updateEffect(name, { enabled: event.target.checked })} />
-              </label>
-              <label className="concept-color">
-                Color
-                <input type="color" value={concertStageSettings.effects[name].color} onChange={(event) => updateEffect(name, { color: event.target.value })} />
-              </label>
-              {name === 'smoke' && (
-                <label className="concept-smoke-side">
-                  Side
-                  <select value={concertStageSettings.effects.smoke.side} onChange={(event) => updateSmokeSide(event.target.value as ConcertSmokeSide)}>
-                    <option value="left">Left</option>
-                    <option value="right">Right</option>
-                    <option value="both">Both</option>
-                  </select>
-                </label>
-              )}
-              <Control label="Intensity" value={concertStageSettings.effects[name].intensity} onChange={(value) => updateEffect(name, { intensity: value })} />
-              <Control label="Speed" value={concertStageSettings.effects[name].speed} onChange={(value) => updateEffect(name, { speed: value })} min={0} max={200} suffix="%" />
-            </details>
-          ))}
-          <div className="engine">● CANVAS 2D • REAL-TIME AUDIO <span>{analyser && playing ? 'SIGNAL ACTIVE' : 'NO SIGNAL'}</span></div>
+
+          {effectNames.map((name) => {
+            const effect = concertStageSettings.effects[name]
+            return (
+              <details className="concept-card effect-settings" key={name}>
+                <summary>
+                  <span className="effect-summary-main">
+                    <span className="effect-swatch" style={{ backgroundColor: effect.color }} aria-hidden="true" />
+                    <span>{effectLabels[name]} settings</span>
+                  </span>
+                  <span className={`effect-pill ${effect.enabled ? 'is-on' : ''}`}>
+                    {effect.enabled ? 'Active' : 'Muted'}
+                  </span>
+                </summary>
+                <div className="effect-settings-body">
+                  <label className="concept-toggle">
+                    <span>Enabled</span>
+                    <input
+                      type="checkbox"
+                      checked={effect.enabled}
+                      onChange={(event) => updateEffect(name, { enabled: event.target.checked })}
+                    />
+                  </label>
+                  <label className="concept-color">
+                    <span>Color</span>
+                    <input
+                      type="color"
+                      value={effect.color}
+                      onChange={(event) => updateEffect(name, { color: event.target.value })}
+                    />
+                  </label>
+                  {name === 'smoke' && (
+                    <label className="concept-smoke-side">
+                      <span>Side</span>
+                      <select
+                        value={concertStageSettings.effects.smoke.side}
+                        onChange={(event) => updateSmokeSide(event.target.value as ConcertSmokeSide)}
+                      >
+                        <option value="left">Left</option>
+                        <option value="right">Right</option>
+                        <option value="both">Both</option>
+                      </select>
+                    </label>
+                  )}
+                  <Control
+                    label="Intensity"
+                    value={effect.intensity}
+                    onChange={(value) => updateEffect(name, { intensity: value })}
+                  />
+                  <Control
+                    label="Speed"
+                    value={effect.speed}
+                    onChange={(value) => updateEffect(name, { speed: value })}
+                    min={0}
+                    max={200}
+                    suffix="%"
+                  />
+                </div>
+              </details>
+            )
+          })}
+
+          <div className="engine">
+            <span className="engine-main">
+              <i className={liveSignal ? 'is-active' : ''} aria-hidden="true" />
+              CANVAS 2D • REAL-TIME AUDIO
+            </span>
+            <span className={`engine-status ${liveSignal ? 'is-active' : ''}`}>
+              {liveSignal ? 'SIGNAL ACTIVE' : 'NO SIGNAL'}
+            </span>
+          </div>
         </aside>
       </div>
     </section>
@@ -281,8 +411,18 @@ function Control({
 }) {
   return (
     <label className="concept-control">
-      <span>{label}<b>{value}{suffix}</b></span>
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(event) => onChange(Number(event.target.value))} />
+      <span className="concept-control-head">
+        <span>{label}</span>
+        <b>{value}{suffix}</b>
+      </span>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(event) => onChange(Number(event.target.value))}
+      />
     </label>
   )
 }

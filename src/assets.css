@@ -98,8 +98,26 @@
 .two-d-element-add:disabled { border-color: #3d3565; color: #77718f; background: #121622; cursor: not-allowed; opacity: .8; }
 .two-d-element-add.added span:last-child { color: #7dcead; }
 .two-d-element-add span:last-child { color: #a98aff; font-size: 16px; }
+.two-d-layer-item,
+.scene-layer-row,
+.active-layer-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
 .two-d-layer-item { color: #adb4c4; }
 .two-d-layer-item button { width: 22px; height: 22px; border: 1px solid #713b5b; border-radius: 4px; color: #ff7b9e; background: #241523; font-size: 16px; cursor: pointer; }
+.two-d-layer-item button:not(:last-child),
+.scene-layer-row button:not(:last-child),
+.active-layer-row button:not(:last-child) {
+  width: auto;
+  min-width: max-content;
+  height: 26px;
+  padding: 0 8px;
+  font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
+}
 .two-d-particle-direction { display: grid; gap: 5px; margin: 7px 0 0; color: #adb4c4; font-size: 11px; }
 .two-d-particle-direction select { width: 100%; padding: 6px; border: 1px solid #292f3e; border-radius: 5px; color: #cbd4ff; background: #151b26; }
 .two-d-empty-state { margin: 0; color: #858a98; font-size: 11px; line-height: 1.5; }
